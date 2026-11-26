@@ -4,7 +4,7 @@
 
 Describe the vibe you're in the mood for, such as *"melancholic but danceable, for a late-night drive"*, and get songs that match.
 
-The current stage is data preparation: cleaning a public dataset of Spotify tracks, choosing the audio features that describe how a track sounds, and testing how well similarity on those features finds tracks that belong together.
+So far the project covers data preparation (cleaning a public dataset of Spotify tracks and choosing the audio features that describe how a track sounds) and an experiment showing that audio similarity alone is not enough, while combining it with a language model's knowledge of music is.
 
 ## How it works so far
 
@@ -22,6 +22,11 @@ analysis/moodtape_analysis.ipynb
 analysis/data/
   tracks_clean.parquet   tracks, metadata and standardized feature vectors
   scaler.json            mean and standard deviation of each feature
+        │
+        ▼
+analysis/vibe_experiment.ipynb
+  • audio similarity + genres + LLM pick (Google Gemini)
+  • compared with audio-only recommendations
 ```
 
 ## Results
@@ -34,10 +39,24 @@ analysis/data/
 
 **Similarity.** Because of that, similar tracks are found with **k-nearest neighbours** on all 9 standardized features instead of "tracks from the same cluster". The first version of the notebook ranked tracks by distance in a 3D PCA projection. One of its top-5 matches for "Brooklyn Baby" (Lana Del Rey) was a black metal track that, measured on the full features, is the **38,724th** closest track: about as similar as a random one. The full before/after comparison is in [analysis/baseline_results.md](analysis/baseline_results.md).
 
+**Audio similarity is not enough.** Even the true nearest neighbours often feel like a different vibe: for "Brooklyn Baby" they include dubstep, emo and show tunes. Audio features describe how a track sounds, not its style or context.
+
+**Adding a language model.** [analysis/vibe_experiment.ipynb](analysis/vibe_experiment.ipynb) compares three ways of recommending, for three reference songs and one free-text vibe (*"melancholic but danceable, for a late-night drive"*):
+
+| Variant | How it works | Result |
+|---|---|---|
+| Audio only | 10 nearest tracks on the 9 features | Styles all over the place in every case |
+| Audio + genres | Same, restricted to genres the LLM picks from the dataset's 114 | Better, but the dataset's genre labels are noisy |
+| Audio + genres + LLM pick | The LLM chooses 10 of the 50 closest tracks in those genres and explains each choice | Coherent lists in all four cases |
+
+The LLM (Google Gemini, free tier) only chooses among real tracks from the catalog, never suggests its own. When the reference is not in the catalog, it estimates the 9 audio features; those estimates are rough, but the genre filter and the final pick compensate. Judged by a listener who knows the reference songs, the picks match the vibe but lean towards **discovery**: mostly unfamiliar tracks, and the familiar ones make sense without being the obvious choice a streaming service would make from listening behaviour.
+
+An earlier check of Last.fm artist tags as a source of style context is in [analysis/lastfm_feasibility.ipynb](analysis/lastfm_feasibility.ipynb): the tags describe style but rarely mood, and their terms of use restrict public use, so they were not adopted.
+
 ## Project structure
 
 ```
-analysis/   Data exploration, cleaning and feature preparation (Python notebook)
+analysis/   Data exploration, cleaning, feature preparation and recommendation experiments (Python notebooks)
 db/         Database init scripts
 ```
 
@@ -54,6 +73,8 @@ nbstripout --install --attributes .gitattributes   # strip notebook outputs on c
 
 Then run `analysis/moodtape_analysis.ipynb` from top to bottom. It downloads the dataset from Kaggle (no credentials needed) and writes the clean files to `analysis/data/`, which is git-ignored.
 
+The experiment notebooks call external APIs and need free keys in `.env` (copy `.env.example`): `GEMINI_API_KEY` for `vibe_experiment.ipynb` (create it in a Google Cloud project **without billing**, so it stays on the free tier) and `LASTFM_API_KEY` for `lastfm_feasibility.ipynb`. API responses are cached in `analysis/data/`, so re-running does not call the APIs again.
+
 **Database** (Docker): a PostgreSQL 17 container with the pgvector extension is defined in `docker-compose.yml`. It is not populated yet.
 
 ```bash
@@ -64,5 +85,6 @@ docker compose up -d      # starts Postgres on localhost:5432
 ## Known limitations
 
 - Spotify no longer provides audio features to new apps (since November 2024), so they come from a public Kaggle dataset ([Spotify Tracks Attributes and Popularity](https://www.kaggle.com/datasets/melissamonfared/spotify-tracks-attributes-and-popularity)). The catalog is limited to the tracks in that dataset.
-- Audio features describe how a track sounds, not its style, era, lyrics or cultural context. Tracks that are close on these features can still feel like a completely different vibe to a listener.
+- Audio features describe how a track sounds, not its style, era, lyrics or cultural context. Tracks that are close on these features can still feel like a completely different vibe to a listener; the LLM step addresses this, but its quality was judged on only four cases by one listener.
+- The LLM knows popular tracks better than obscure ones, so its picks may favour them. It runs on a free tier with rate limits, and model availability can change.
 - The dataset is not redistributed in this repository; it is downloaded when the notebook runs.
