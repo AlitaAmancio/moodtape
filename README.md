@@ -70,6 +70,7 @@ python -m venv .venv
 .venv/Scripts/activate                  # Windows; on macOS/Linux: source .venv/bin/activate
 pip install -r analysis/requirements.txt
 nbstripout --install --attributes .gitattributes   # strip notebook outputs on commit
+git config core.hooksPath .githooks                # reject commit messages that aren't Conventional Commits
 ```
 
 Then run `analysis/moodtape_analysis.ipynb` from top to bottom. It downloads the dataset from Kaggle (no credentials needed) and writes the clean files to `analysis/data/`, which is git-ignored.
