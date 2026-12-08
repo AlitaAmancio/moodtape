@@ -57,7 +57,8 @@ An earlier check of Last.fm artist tags as a source of style context is in [anal
 
 ```
 analysis/   Data exploration, cleaning, feature preparation and recommendation experiments (Python notebooks)
-db/         Database init scripts
+api/        NestJS API (TypeScript): database schema and migrations (Drizzle ORM)
+db/         Database init scripts and the script that loads the tracks
 ```
 
 ## Running locally
@@ -75,12 +76,17 @@ Then run `analysis/moodtape_analysis.ipynb` from top to bottom. It downloads the
 
 The experiment notebooks call external APIs and need free keys in `.env` (copy `.env.example`): `GEMINI_API_KEY` for `vibe_experiment.ipynb` (create it in a Google Cloud project **without billing**, so it stays on the free tier) and `LASTFM_API_KEY` for `lastfm_feasibility.ipynb`. API responses are cached in `analysis/data/`, so re-running does not call the APIs again.
 
-**Database** (Docker): a PostgreSQL 17 container with the pgvector extension is defined in `docker-compose.yml`. It is not populated yet.
+**Database** (Docker, Node.js 22): a PostgreSQL 17 container with the pgvector extension is defined in `docker-compose.yml`. Tracks are stored in a `tracks` table, with the 9 standardized features in a pgvector `vector(9)` column. The API owns the schema: it is defined with [Drizzle ORM](https://orm.drizzle.team) in [api/src/database/schema.ts](api/src/database/schema.ts), which also explains the indexing choices, and applied through versioned migrations in `api/drizzle/`. The Python script only loads the data.
 
 ```bash
-cp .env.example .env      # optional: defaults work out of the box
-docker compose up -d      # starts Postgres on localhost:5432
+cp .env.example .env              # defaults work out of the box
+docker compose up -d              # starts Postgres on localhost:5432
+npm --prefix api install
+npm --prefix api run db:migrate   # creates the tables
+python db/load_tracks.py          # loads analysis/data/tracks_clean.parquet (run the notebook first)
 ```
+
+Drizzle was chosen over TypeORM and Prisma because it supports pgvector natively (a `vector` column type and distance functions such as `l2Distance`), so the similarity query stays typed instead of falling back to raw SQL.
 
 ## Known limitations
 
