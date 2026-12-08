@@ -1,10 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
+import { APP_PIPE } from '@nestjs/core';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { z } from 'zod';
-import { AppController } from './app.controller.js';
-import { AppService } from './app.service.js';
+import { TracksModule } from './tracks/tracks.module.js';
 
 @Module({
   imports: [
@@ -26,8 +26,12 @@ import { AppService } from './app.service.js';
         connection: config.getOrThrow<string>('DATABASE_URL'),
       }),
     }),
+    TracksModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
+  providers: [
+    // Validates every parameter declared with { schema } and answers 400 when it fails.
+    // Registered as a provider (not in main.ts) so that tests get it too.
+    { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
+  ],
 })
 export class AppModule {}
