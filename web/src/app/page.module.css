@@ -1,0 +1,50 @@
+.page {
+  display: grid;
+  gap: 24px;
+}
+
+.title {
+  margin: 0 0 8px;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  letter-spacing: -0.03em;
+}
+
+.lead {
+  margin: 0;
+  color: var(--muted);
+}
+
+.status {
+  color: var(--muted);
+}
+
+.results {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.result {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  text-decoration: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.result:hover,
+.result:focus-visible {
+  border-color: var(--accent);
+}
+
+.name {
+  font-weight: 600;
+}
+
+.artists {
+  color: var(--muted);
+}

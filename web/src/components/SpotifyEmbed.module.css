@@ -1,0 +1,7 @@
+.embed {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+}
