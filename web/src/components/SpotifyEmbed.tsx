@@ -11,7 +11,7 @@ export function SpotifyEmbed({ trackId, title, size = 'compact' }: Props) {
   return (
     <iframe
       className={styles.embed}
-      src={`https://open.spotify.com/embed/track/${trackId}`}
+      src={`https://open.spotify.com/embed/track/${trackId}?theme=0`}
       title={`Spotify player: ${title}`}
       height={size === 'large' ? 152 : 80}
       loading="lazy"

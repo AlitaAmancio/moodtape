@@ -5,7 +5,8 @@
 
 .heading {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.2rem;
+  color: var(--accent);
 }
 
 .note {
@@ -17,20 +18,29 @@
 .list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 12px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A cassette seen from the front: a colored label across the top, the case below. */
 .item {
   display: grid;
   align-content: start;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 0 14px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.item::before {
+  content: '';
+  height: 8px;
+  margin: 0 -14px 4px;
+  background: var(--label);
 }
 
 .reference {
@@ -48,9 +58,10 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 0;
+  padding: 8px 0 0;
   list-style: none;
   font-size: 0.9rem;
+  border-top: 1px dashed var(--border);
 }
 
 .track {

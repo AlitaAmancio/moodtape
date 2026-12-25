@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
+import { Loading } from '@/components/Loading';
 import { Recommendations } from '@/components/Recommendations';
 import { SpotifyEmbed } from '@/components/SpotifyEmbed';
 import { getTrackRecommendations, TRACK_ID } from '@/lib/api';
@@ -13,7 +14,7 @@ export default function TrackPage({ params }: PageProps<'/tracks/[id]'>) {
         ← New search
       </Link>
       <Suspense
-        fallback={<p className={styles.status}>Listening and picking songs…</p>}
+        fallback={<Loading>Recording your mixtape…</Loading>}
       >
         <TrackRecommendations params={params} />
       </Suspense>

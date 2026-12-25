@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { Loading } from '@/components/Loading';
 import { Genres } from '@/components/Genres';
 import { RecentFeed } from '@/components/RecentFeed';
 import { SongForm, VibeForm } from '@/components/SearchForm';
@@ -33,7 +34,7 @@ async function Search({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
     <>
       <SongForm defaultValue={query} />
       {query.length >= 2 && (
-        <Suspense key={query} fallback={<p className={styles.status}>Searching…</p>}>
+        <Suspense key={query} fallback={<Loading>Searching…</Loading>}>
           <Results query={query} />
         </Suspense>
       )}

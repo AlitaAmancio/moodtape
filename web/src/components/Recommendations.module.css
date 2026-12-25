@@ -1,20 +1,32 @@
-.section {
+.tape {
   display: grid;
-  gap: 12px;
+  gap: 20px;
 }
 
 .heading {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
+  color: var(--accent);
 }
 
-.vibe {
+/* The J-card: the paper insert of a cassette case, where the liner notes go. */
+.notes {
   display: grid;
   gap: 8px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-left: 6px solid var(--accent-2);
+  border-radius: 6px;
+}
+
+.notesLabel {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  color: var(--accent-2);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
 }
 
 .description {
@@ -28,9 +40,22 @@
   color: var(--muted);
 }
 
+.side {
+  display: grid;
+  gap: 12px;
+}
+
+.sideName {
+  margin: 0;
+  padding-bottom: 6px;
+  font-size: 1rem;
+  color: var(--accent-2);
+  border-bottom: 1px dashed var(--border);
+}
+
 .list {
   display: grid;
-  gap: 20px;
+  gap: 18px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -38,7 +63,21 @@
 
 .item {
   display: grid;
+  grid-template-columns: 2.2rem 1fr;
+  gap: 10px;
+}
+
+.number {
+  padding-top: 4px;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.body {
+  display: grid;
   gap: 6px;
+  min-width: 0;
 }
 
 .reason {

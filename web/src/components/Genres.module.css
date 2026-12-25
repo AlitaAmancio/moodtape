@@ -8,9 +8,10 @@
 }
 
 .genres li {
-  padding: 2px 8px;
+  padding: 1px 8px;
   font-size: 0.75rem;
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 999px;
+  color: var(--accent-2);
+  background: rgb(201 184 255 / 0.08);
+  border: 1px solid rgb(201 184 255 / 0.25);
+  border-radius: 4px;
 }

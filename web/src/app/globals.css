@@ -1,27 +1,19 @@
+/* Night palette shared with the author's portfolio ("midnight-hug"): deep purple, lavender, warm yellow. */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
 
-  --bg: #f6f3ee;
-  --surface: #ffffff;
-  --surface-2: #ece7df;
-  --text: #1d1a17;
-  --muted: #6b645b;
-  --border: #d9d1c5;
-  --accent: #c2410c;
-  --on-accent: #ffffff;
-}
+  --bg: #140f24;
+  --bg-2: #1b1530;
+  --surface: #211a3a;
+  --surface-2: #2b2249;
+  --text: #ece7fb;
+  --muted: #aca2cc;
+  --border: #3b3062;
+  --accent: #ffcb4d;
+  --accent-2: #c9b8ff;
+  --on-accent: #1b1530;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15130f;
-    --surface: #1f1c17;
-    --surface-2: #2a261f;
-    --text: #f2ece2;
-    --muted: #a59c8f;
-    --border: #3a352c;
-    --accent: #f08a4b;
-    --on-accent: #1d1a17;
-  }
+  --font-display: var(--font-pixel), system-ui, sans-serif;
 }
 
 *,
@@ -35,7 +27,17 @@ body {
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
   color: var(--text);
-  background: var(--bg);
+  background: linear-gradient(180deg, var(--bg-2), var(--bg)) fixed;
+}
+
+/* Faint scanlines, as on a tape played back on an old TV. Decorative: never in the way of a click. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px);
 }
 
 a {
@@ -45,5 +47,17 @@ a {
 h1,
 h2,
 h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
   line-height: 1.2;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--on-accent);
+  background: var(--accent-2);
 }

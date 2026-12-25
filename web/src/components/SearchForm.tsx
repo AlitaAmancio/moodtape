@@ -60,7 +60,7 @@ export function VibeForm({ defaultValue }: { defaultValue?: string }) {
       name="vibe"
       label="Describe a vibe"
       placeholder="melancholic but danceable, for a late-night drive"
-      button="Listen"
+      button="▶ Play"
       minLength={3}
       maxLength={200}
       defaultValue={defaultValue}

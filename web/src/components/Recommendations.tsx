@@ -1,15 +1,50 @@
 import Link from 'next/link';
-import type { RecommendationsResponse } from '@/lib/types';
+import type { RecommendationsResponse, RecommendedTrack } from '@/lib/types';
 import { Genres } from './Genres';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import styles from './Recommendations.module.css';
 
-export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsResponse) {
+/** Tracks per side of the tape. */
+const SIDE_LENGTH = 5;
+
+function Side({ name, tracks }: { name: 'A' | 'B'; tracks: RecommendedTrack[] }) {
   return (
-    <section className={styles.section}>
-      <h2 className={styles.heading}>{aiAssisted ? 'Picked for this vibe' : 'Closest in sound'}</h2>
+    <section className={styles.side} aria-label={`Side ${name}`}>
+      <h3 className={styles.sideName}>Side {name}</h3>
+      <ol className={styles.list}>
+        {tracks.map((track, i) => (
+          <li key={track.id} className={styles.item}>
+            <span className={styles.number} aria-hidden="true">
+              {name}
+              {i + 1}
+            </span>
+            <div className={styles.body}>
+              <SpotifyEmbed trackId={track.id} title={track.name} />
+              {track.reason && <p className={styles.reason}>{track.reason}</p>}
+              <div className={styles.meta}>
+                <Genres genres={track.genres} />
+                <Link href={`/tracks/${track.id}`} className={styles.more}>
+                  More like this →
+                </Link>
+              </div>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsResponse) {
+  const sideA = tracks.slice(0, SIDE_LENGTH);
+  const sideB = tracks.slice(SIDE_LENGTH);
+
+  return (
+    <section className={styles.tape}>
+      <h2 className={styles.heading}>{aiAssisted ? 'Your mixtape' : 'Closest in sound'}</h2>
       {vibe && (
-        <div className={styles.vibe}>
+        <div className={styles.notes}>
+          <p className={styles.notesLabel}>Liner notes</p>
           <p className={styles.description}>{vibe.description}</p>
           <Genres genres={vibe.genres} />
         </div>
@@ -19,20 +54,8 @@ export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsRes
           The AI could not pick tracks right now (its free quota may be used up), so these are the closest in sound.
         </p>
       )}
-      <ol className={styles.list}>
-        {tracks.map((track) => (
-          <li key={track.id} className={styles.item}>
-            <SpotifyEmbed trackId={track.id} title={track.name} />
-            {track.reason && <p className={styles.reason}>{track.reason}</p>}
-            <div className={styles.meta}>
-              <Genres genres={track.genres} />
-              <Link href={`/tracks/${track.id}`} className={styles.more}>
-                More like this →
-              </Link>
-            </div>
-          </li>
-        ))}
-      </ol>
+      <Side name="A" tracks={sideA} />
+      {sideB.length > 0 && <Side name="B" tracks={sideB} />}
     </section>
   );
 }
