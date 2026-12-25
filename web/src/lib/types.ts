@@ -1,4 +1,4 @@
-// Response shapes of the moodtape API (see api/src/tracks/tracks.schemas.ts).
+// Response shapes of the moodtape API (see api/src/tracks/tracks.schemas.ts and api/src/recommendations/recommendations.schemas.ts).
 
 export interface AudioFeatures {
   danceability: number;
@@ -24,15 +24,19 @@ export interface Track {
   audioFeatures: AudioFeatures;
 }
 
-export interface SimilarTrack extends Track {
-  distance: number;
-}
-
 export interface SearchTracksResponse {
   results: Track[];
 }
 
-export interface SimilarTracksResponse {
-  track: Track;
-  similar: SimilarTrack[];
+export interface RecommendedTrack extends Track {
+  /** Why the model picked it; null when the model could not be reached. */
+  reason: string | null;
+}
+
+export interface RecommendationsResponse {
+  reference: Track | null;
+  vibe: { description: string; genres: string[] } | null;
+  /** False when the model failed and the list is the plain audio similarity. */
+  aiAssisted: boolean;
+  tracks: RecommendedTrack[];
 }

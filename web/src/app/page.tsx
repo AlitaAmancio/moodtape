@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Genres } from '@/components/Genres';
-import { SearchForm } from '@/components/SearchForm';
+import { SongForm, VibeForm } from '@/components/SearchForm';
 import { searchTracks } from '@/lib/api';
 import styles from './page.module.css';
 
@@ -9,11 +9,12 @@ export default function Home({ searchParams }: PageProps<'/'>) {
   return (
     <div className={styles.page}>
       <section>
-        <h1 className={styles.title}>Find songs that sound like the ones you love</h1>
-        <p className={styles.lead}>Search for a song, pick it, and get the tracks closest to it in sound.</p>
+        <h1 className={styles.title}>Find songs for the mood you are in</h1>
+        <p className={styles.lead}>Pick a song you love or describe a vibe, and an AI picks matching tracks from the catalog, saying why.</p>
       </section>
+      <VibeForm />
       {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
-      <Suspense fallback={<SearchForm />}>
+      <Suspense fallback={<SongForm />}>
         <Search searchParams={searchParams} />
       </Suspense>
     </div>
@@ -26,7 +27,7 @@ async function Search({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
 
   return (
     <>
-      <SearchForm defaultValue={query} />
+      <SongForm defaultValue={query} />
       {query.length >= 2 && (
         <Suspense key={query} fallback={<p className={styles.status}>Searching…</p>}>
           <Results query={query} />

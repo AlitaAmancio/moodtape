@@ -5,7 +5,7 @@ import styles from './layout.module.css';
 
 export const metadata: Metadata = {
   title: 'moodtape',
-  description: 'Find songs that sound like the ones you love.',
+  description: 'Find songs for the mood you are in.',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {

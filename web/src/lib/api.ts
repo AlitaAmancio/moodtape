@@ -1,6 +1,7 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
-import type { SearchTracksResponse, SimilarTracksResponse, Track } from './types';
+import { headers } from 'next/headers';
+import type { RecommendationsResponse, SearchTracksResponse, Track } from './types';
 
 /** Spotify track IDs: 22 letters and digits. */
 export const TRACK_ID = /^[0-9A-Za-z]{22}$/;
@@ -37,8 +38,42 @@ export async function searchTracks(query: string): Promise<Track[]> {
   return data?.results ?? [];
 }
 
-export async function getSimilarTracks(id: string): Promise<SimilarTracksResponse | null> {
-  'use cache';
-  cacheLife('days');
-  return getJson<SimilarTracksResponse>(apiUrl(`/tracks/${id}/similar`));
+// Recommendations are not cached here: a model answer can take longer than the time Next.js gives
+// a "use cache" function to fill. The API caches them instead.
+
+export type RecommendationsResult =
+  | { status: 'ok'; data: RecommendationsResponse }
+  | { status: 'not-found' }
+  /** This visitor asked for too many recommendations (the API answered 429). */
+  | { status: 'rate-limited' }
+  /** The model could not be reached for a free-text vibe (503). */
+  | { status: 'unavailable' };
+
+async function getRecommendations(url: URL): Promise<RecommendationsResult> {
+  // The API limits requests per client address. It sees this server's address, so the
+  // visitor's is passed on, as a proxy would.
+  const visitor = (await headers()).get('x-forwarded-for');
+  const response = await fetch(url, { headers: visitor ? { 'x-forwarded-for': visitor } : {} });
+  switch (response.status) {
+    case 404:
+      return { status: 'not-found' };
+    case 429:
+      return { status: 'rate-limited' };
+    case 503:
+      return { status: 'unavailable' };
+  }
+  if (!response.ok) {
+    throw new Error(`moodtape API answered ${response.status} for ${url.pathname}`);
+  }
+  return { status: 'ok', data: (await response.json()) as RecommendationsResponse };
+}
+
+export function getTrackRecommendations(id: string): Promise<RecommendationsResult> {
+  return getRecommendations(apiUrl(`/tracks/${id}/recommendations`));
+}
+
+export function getVibeRecommendations(vibe: string): Promise<RecommendationsResult> {
+  const url = apiUrl('/recommendations');
+  url.searchParams.set('vibe', vibe);
+  return getRecommendations(url);
 }
