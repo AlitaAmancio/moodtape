@@ -60,12 +60,50 @@ Each track includes its metadata and raw audio features (`audioFeatures`); the s
 
 Errors: `400` for an invalid id or query parameter, `404` for a track that is not in the catalog.
 
+### `GET /recommendations` and `GET /tracks/:id/recommendations`
+
+Ten tracks for a vibe described in free text, or for a catalog track, each with a short reason. The flow, validated in `analysis/vibe_experiment.ipynb`, uses Google Gemini (free tier, `gemini-3.5-flash-lite`) through `@nestjs/ai`:
+
+1. The model describes the reference and picks 3–8 genres from the catalog's list. For a vibe, it also estimates the 9 audio features, which are clamped to their ranges and standardized with the catalog's mean and standard deviation.
+2. The target is the reference track's real features, or the estimate for a vibe.
+3. The database returns the 50 tracks closest in sound within those genres, or in the whole catalog when the genres hold fewer than 10.
+4. The model picks 10 of these 50 and explains each. It only sees numbered candidates, so it cannot suggest a track outside the catalog.
+
+| Parameter | In | Description |
+|---|---|---|
+| `vibe` | query | `/recommendations` only: the vibe, 3–200 characters |
+| `id` | path | `/tracks/:id/recommendations` only: Spotify track ID of the reference track |
+
+```bash
+curl -G localhost:3000/recommendations --data-urlencode "vibe=melancholic but danceable, for a late-night drive"
+```
+
+```json
+{
+  "reference": null,
+  "vibe": { "description": "A moody fusion of poignant emotion and hypnotic rhythm...", "genres": ["deep-house", "synth-pop", "trip-hop"] },
+  "aiAssisted": true,
+  "tracks": [
+    { "id": "...", "name": "Empty Floor", "artists": ["Jan Blomqvist"], "reason": "Hypnotic minimal deep house with emotional vocals, ideal for late-night driving.", "...": "..." }
+  ]
+}
+```
+
+Model calls are retried on rate limits and overloads (`429`, `503`), then moved to a fallback model (`gemini-3.5-flash`), since free-tier quotas are counted per model. If both fail, a track reference falls back to plain audio similarity (`aiAssisted: false`, every `reason` null). A free-text vibe has nothing to search with, so it fails with `503`. A request makes two model calls and takes about 5–10 seconds (30–50 on the fallback model), so model-assisted answers are cached in memory for a day (up to 500 requests); fallback answers are not cached.
+
+Each request may spend two calls of the model's free daily quota, so these routes have limits of their own: 5 requests a minute and 50 a day per client address, and 300 a day for all clients together, a cap that holds even if a client fakes its address. The other routes allow 60 requests a minute per address. Counts are kept in memory.
+
+The web app calls the API from its server, so the API would see one address for every visitor. The web server passes on the visitor's address in `X-Forwarded-For`, and the API trusts that header only from the proxies in `TRUST_PROXY` (default `loopback`: a server on the same machine).
+
+Errors: `400` for an invalid vibe or id, `404` for a track that is not in the catalog, `429` with `Retry-After` (seconds) when a limit is reached, `503` when the model is unavailable for a vibe.
+
 ## Structure
 
 ```
 src/
   database/   Drizzle schema (the tracks table) and the injected database type
   tracks/     controller (HTTP), service (rules, response shape), repository (queries), Zod schemas
+  recommendations/  the model-assisted flow: service, prompts, schemas of the model's answers
 drizzle/      generated SQL migrations
 test/         end-to-end tests
 ```
