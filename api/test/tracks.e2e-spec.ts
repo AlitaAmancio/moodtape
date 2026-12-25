@@ -80,4 +80,11 @@ describe('Tracks (e2e)', () => {
   it('answers 404 for a track that is not in the catalog', async () => {
     await request(app.getHttpServer()).get('/tracks/0000000000000000000000/similar').expect(404);
   });
+
+  it('treats SQL in the query as text to search for', async () => {
+    const { body } = await search("'; DROP TABLE tracks; --");
+
+    expect(body.results).toEqual([]);
+    await search('brooklyn baby'); // the table is still there
+  });
 });
