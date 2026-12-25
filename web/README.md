@@ -14,7 +14,7 @@ npm run lint
 
 | Route | What it shows |
 |---|---|
-| `/` | A vibe form, and search by song or artist; the query lives in the URL (`/?q=brooklyn+baby`), so searches can be shared |
+| `/` | A vibe form, search by song or artist, and what other visitors asked for lately (as the AI described it); the query lives in the URL (`/?q=brooklyn+baby`), so searches can be shared |
 | `/vibe` | Ten tracks the AI picked for a vibe described in free text (`/vibe?vibe=rainy+sunday+morning`), with how it read the vibe and why it picked each track |
 | `/tracks/[id]` | The chosen track and ten tracks the AI picked for it, each with its reason |
 
