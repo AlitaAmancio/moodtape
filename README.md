@@ -59,7 +59,10 @@ An earlier check of Last.fm artist tags as a source of style context is in [anal
 analysis/   Data exploration, cleaning, feature preparation and recommendation experiments (Python notebooks)
 api/        NestJS API (TypeScript): track search and similar-tracks endpoints, database schema and migrations (Drizzle ORM); see api/README.md
 db/         Database init scripts and the script that loads the tracks
+web/        Next.js front end (React): search a song, hear the closest tracks in sound; see web/README.md
 ```
+
+The repository is a small monorepo: the root `package.json` only orchestrates the two Node projects (`npm run dev` starts the database, the API and the front end together).
 
 ## Running locally
 
@@ -80,11 +83,18 @@ The experiment notebooks call external APIs and need free keys in `.env` (copy `
 **Database** (Docker, Node.js 22): a PostgreSQL 17 container with the pgvector extension is defined in `docker-compose.yml`. Tracks are stored in a `tracks` table, with the 9 standardized features in a pgvector `vector(9)` column. The API owns the schema: it is defined with [Drizzle ORM](https://orm.drizzle.team) in [api/src/database/schema.ts](api/src/database/schema.ts), which also explains the indexing choices, and applied through versioned migrations in `api/drizzle/`. The Python script only loads the data.
 
 ```bash
-cp .env.example .env              # defaults work out of the box
-docker compose up -d              # starts Postgres on localhost:5432
-npm --prefix api install
-npm --prefix api run db:migrate   # creates the tables
-python db/load_tracks.py          # loads analysis/data/tracks_clean.parquet (run the notebook first)
+cp .env.example .env                    # defaults work out of the box
+cp web/.env.example web/.env.local      # where the front end finds the API
+npm install                             # installs the root, api/ and web/
+docker compose up -d                    # starts Postgres on localhost:5432
+npm --prefix api run db:migrate         # creates the tables
+python db/load_tracks.py                # loads analysis/data/tracks_clean.parquet (run the notebook first)
+```
+
+**App:** with the data loaded, one command starts everything:
+
+```bash
+npm run dev    # database (Docker), API on localhost:3000, front end on localhost:3001
 ```
 
 Drizzle was chosen over TypeORM and Prisma because it supports pgvector natively (a `vector` column type and distance functions such as `l2Distance`), so the similarity query stays typed instead of falling back to raw SQL.
