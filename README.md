@@ -57,7 +57,7 @@ An earlier check of Last.fm artist tags as a source of style context is in [anal
 
 ```
 analysis/   Data exploration, cleaning, feature preparation and recommendation experiments (Python notebooks)
-api/        NestJS API (TypeScript): similar-tracks endpoint, database schema and migrations (Drizzle ORM); see api/README.md
+api/        NestJS API (TypeScript): track search and similar-tracks endpoints, database schema and migrations (Drizzle ORM); see api/README.md
 db/         Database init scripts and the script that loads the tracks
 ```
 

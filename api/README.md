@@ -12,6 +12,27 @@ npm run db:migrate   # apply pending migrations
 
 ## Endpoints
 
+### `GET /tracks/search`
+
+Tracks whose name or artists match the query, best match first. Tolerates typos and ignores accents and case: `brookln baby` finds "Brooklyn Baby", `cassia eller` finds Cássia Eller.
+
+| Parameter | In | Description |
+|---|---|---|
+| `q` | query | Search text, 2–100 characters (track name, artist, or both) |
+| `limit` | query | Number of results, 1–25 (default 10) |
+
+```bash
+curl "localhost:3000/tracks/search?q=poltergeist%20banks&limit=3"
+```
+
+```json
+{ "results": [{ "id": "...", "name": "Poltergeist", "artists": ["BANKS"], "...": "..." }] }
+```
+
+Matching uses PostgreSQL's `pg_trgm` extension (trigram similarity) on a generated column that holds the lowercase, accent-free name and artists, with a GIN trigram index. Equally good matches are ordered by popularity.
+
+Errors: `400` when `q` is missing or shorter than 2 characters.
+
 ### `GET /tracks/:id/similar`
 
 Tracks closest to the given track on the 9 standardized audio features (Euclidean distance), closest first.
