@@ -1,0 +1,2 @@
+ALTER TABLE "tracks" ADD COLUMN "search_text" text GENERATED ALWAYS AS (track_search_text(track_name, artists)) STORED;--> statement-breakpoint
+CREATE INDEX "tracks_search_text_idx" ON "tracks" USING gin ("search_text" gin_trgm_ops);

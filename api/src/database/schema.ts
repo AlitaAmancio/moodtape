@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   boolean,
   index,
@@ -46,10 +47,18 @@ export const tracks = pgTable(
     // The same 9 features standardized with scaler.json, in the order of its "features" list.
     // Similarity is the Euclidean distance between these vectors (pgvector operator <->).
     features: vector({ dimensions: FEATURE_DIMENSIONS }).notNull(),
+
+    // Lowercase, accent-free "name artists", computed by Postgres on every write
+    // (function defined in the add_search_functions migration).
+    searchText: text('search_text')
+      .notNull()
+      .generatedAlwaysAs(sql`track_search_text(track_name, artists)`),
   },
   (t) => [
     // Speeds up genre filters (genres && ARRAY[...]).
     index('tracks_genres_idx').using('gin', t.genres),
+    // Trigram index: lets similarity searches on searchText skip most rows.
+    index('tracks_search_text_idx').using('gin', t.searchText.op('gin_trgm_ops')),
     // No vector index on purpose: an exact scan over ~81k 9-dimensional vectors takes
     // milliseconds. Approximate indexes (HNSW, IVFFlat) pay off at millions of rows, return
     // approximate results and combine poorly with filters such as "only these genres".

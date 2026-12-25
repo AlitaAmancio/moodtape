@@ -27,10 +27,11 @@ const track = (id: string, name: string): Track => ({
   valence: 0.4,
   tempo: 120,
   features: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  searchText: `${name.toLowerCase()} artist`,
 });
 
 describe('TracksService', () => {
-  const repository = { findById: vi.fn(), findNearest: vi.fn() };
+  const repository = { findById: vi.fn(), findNearest: vi.fn(), search: vi.fn() };
   let service: TracksService;
 
   beforeEach(async () => {
@@ -39,6 +40,17 @@ describe('TracksService', () => {
       providers: [TracksService, { provide: TracksRepository, useValue: repository }],
     }).compile();
     service = moduleRef.get(TracksService);
+  });
+
+  it('maps search results to the public shape, without internal columns', async () => {
+    repository.search.mockResolvedValue([track('t1', 'Brooklyn Baby')]);
+
+    const { results } = await service.search({ q: 'brooklyn', limit: 5 });
+
+    expect(repository.search).toHaveBeenCalledWith('brooklyn', 5);
+    expect(results).toEqual([expect.objectContaining({ id: 't1', name: 'Brooklyn Baby' })]);
+    expect(results[0]).not.toHaveProperty('features');
+    expect(results[0]).not.toHaveProperty('searchText');
   });
 
   it('answers 404 for an unknown track without searching', async () => {

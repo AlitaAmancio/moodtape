@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, arrayOverlaps, eq, getColumns, l2Distance, ne } from 'drizzle-orm';
+import { and, arrayOverlaps, desc, eq, getColumns, l2Distance, ne, sql } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
 import { type Track, tracks } from '../database/schema.js';
 
@@ -17,6 +17,24 @@ export class TracksRepository {
   async findById(id: string): Promise<Track | undefined> {
     const [track] = await this.db.select().from(tracks).where(eq(tracks.trackId, id)).limit(1);
     return track;
+  }
+
+  /**
+   * Tracks whose name and artists contain the words of `query`, tolerating typos and accents.
+   * Best match first; ties (e.g. a song title shared by many artists) go to the most popular.
+   */
+  search(query: string, limit: number): Promise<Track[]> {
+    const normalized = sql`search_normalize(${query})`;
+    const score = sql`word_similarity(${normalized}, ${tracks.searchText})`;
+    return (
+      this.db
+        .select()
+        .from(tracks)
+        // <% is pg_trgm's "word similarity above the threshold" operator; it uses the trigram index.
+        .where(sql`${normalized} <% ${tracks.searchText}`)
+        .orderBy(desc(score), desc(tracks.popularity))
+        .limit(limit)
+    );
   }
 
   /** Tracks closest to `target` on the standardized audio features, closest first. */

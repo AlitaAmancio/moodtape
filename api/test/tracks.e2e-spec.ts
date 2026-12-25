@@ -6,7 +6,7 @@ import { AppModule } from '../src/app.module.js';
 // Runs against the local database: start it, migrate and load the tracks first (see README).
 const BROOKLYN_BABY = '3PWYDDiIbO4gTPArrAtir0';
 
-describe('GET /tracks/:id/similar (e2e)', () => {
+describe('Tracks (e2e)', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
@@ -17,6 +17,34 @@ describe('GET /tracks/:id/similar (e2e)', () => {
 
   afterAll(async () => {
     await app.close();
+  });
+
+  const search = (q: string) =>
+    request(app.getHttpServer()).get('/tracks/search').query({ q, limit: 3 }).expect(200);
+
+  it('finds a track by name, tolerating typos', async () => {
+    const { body } = await search('brookln baby');
+
+    expect(body.results[0]).toMatchObject({ id: BROOKLYN_BABY, artists: ['Lana Del Rey'] });
+  });
+
+  it('matches artists as well as names, ignoring accents', async () => {
+    const { body } = await search('cassia eller');
+
+    expect(body.results.length).toBeGreaterThan(0);
+    for (const t of body.results as { artists: string[] }[]) {
+      expect(t.artists).toContain('Cássia Eller');
+    }
+  });
+
+  it('returns an empty list when nothing matches', async () => {
+    const { body } = await search('zzqxv');
+
+    expect(body.results).toEqual([]);
+  });
+
+  it('rejects a search shorter than 2 characters', async () => {
+    await request(app.getHttpServer()).get('/tracks/search?q=a').expect(400);
   });
 
   it('returns the closest tracks, closest first', async () => {

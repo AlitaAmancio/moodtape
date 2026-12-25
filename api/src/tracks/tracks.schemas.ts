@@ -15,6 +15,12 @@ export const similarQuerySchema = z.object({
 });
 export type SimilarQuery = z.infer<typeof similarQuerySchema>;
 
+export const searchQuerySchema = z.object({
+  q: z.string().trim().min(2).max(100),
+  limit: z.coerce.number().int().min(1).max(25).default(10),
+});
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
+
 export interface AudioFeatures {
   danceability: number;
   energy: number;
@@ -41,6 +47,10 @@ export interface TrackResponse {
 
 export interface SimilarTrackResponse extends TrackResponse {
   distance: number;
+}
+
+export interface SearchTracksResponse {
+  results: TrackResponse[];
 }
 
 export interface SimilarTracksResponse {

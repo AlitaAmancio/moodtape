@@ -1,0 +1,96 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3f7c76ec-8bd7-4d1a-b5aa-59147997c764",
+  "prevIds": [
+    "4c0dcb20-95cc-4789-8fdb-1ee06343bd5b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tracks",
+        "search_text"
+      ],
+      "writes": [
+        "s|col|public.tracks.search_text",
+        "n|col|public.tracks.search_text",
+        "e|col|public.tracks.search_text"
+      ],
+      "reads": [
+        "n|tbl|public.tracks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "tracks",
+        "tracks_search_text_idx"
+      ],
+      "writes": [
+        "s|idx|public.tracks_search_text_idx",
+        "n|idx|public.tracks_search_text_idx",
+        "e|idx|public.tracks_search_text_idx",
+        "n|rel|public.tracks_search_text_idx"
+      ],
+      "reads": [
+        "n|tbl|public.tracks",
+        "n|sch|public",
+        "n|col|public.tracks.search_text"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracks",
+        "name": "search_text",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": {
+          "as": "track_search_text(track_name, artists)",
+          "type": "stored"
+        },
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tracks",
+        "name": "tracks_search_text_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "search_text",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": {
+              "name": "gin_trgm_ops",
+              "default": false
+            }
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}
