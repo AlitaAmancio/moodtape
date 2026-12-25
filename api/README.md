@@ -97,6 +97,38 @@ The web app calls the API from its server, so the API would see one address for 
 
 Errors: `400` for an invalid vibe or id, `404` for a track that is not in the catalog, `429` with `Retry-After` (seconds) when a limit is reached, `503` when the model is unavailable for a vibe.
 
+### `GET /recommendations/recent`
+
+What other listeners asked for lately, newest first: for each request, the model's description and genres, the reference track if there was one, and the model's first three picks.
+
+| Parameter | In | Description |
+|---|---|---|
+| `limit` | query | Number of entries, 1–20 (default 8) |
+
+Free text typed by a visitor is never stored or shown: the feed shows the model's description, which the prompt keeps free of names and personal details ("music to forget Anna from work" becomes "music for moving on"). A request enters the feed only when the model answered both steps and:
+
+- the model judged its description fit to show (`shareable` in its answer: false for hateful, sexual or violent requests, requests that are not about music, and text that tries to give it instructions);
+- the code agrees: the description is at most 300 characters and has no link, e-mail address, handle or phone-like number. A request crafted to steer the model could also make it claim the description is shareable, so this check doesn't rely on the model.
+
+In the prompt, the visitor's text sits between `<listener_request>` tags that the instructions declare to be data, never instructions; angle brackets are removed from it, so it cannot close the tags early. All database queries are parameterized (Drizzle), and the visitor's text never reaches the database.
+
+What a crafted request can make the model do is bounded by the code, not by the model's obedience. The model has no tools: it can't query the database, call other services or trigger actions, only return JSON in a fixed schema that the code validates. Each request makes at most two model calls in a fixed order (no agent loop), each capped at 1,500 output tokens (a normal answer uses about 200-400) and 30 seconds, with at most 3 attempts per model. With the rate limits above, that bounds the quota one visitor, or everyone together, can spend. Every model call's token usage is logged (`AiUsage`). The table keeps the latest 100 entries. Track IDs are not foreign keys, because `db/load_tracks.py` truncates and reloads the tracks; entries whose tracks left the catalog are skipped.
+
+```json
+{
+  "recent": [
+    {
+      "createdAt": "2026-12-25T14:37:43.579Z",
+      "reference": null,
+      "vibe": { "description": "Energetic and bright 1980s electronic music...", "genres": ["synth-pop", "new-wave"] },
+      "tracks": [{ "id": "...", "name": "Things Can Only Get Better", "artists": ["Howard Jones"], "...": "..." }]
+    }
+  ]
+}
+```
+
+Errors: `400` for an invalid `limit`. This route reads only the database, so it has the general rate limit, not the model's.
+
 ## Structure
 
 ```
