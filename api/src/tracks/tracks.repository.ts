@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, arrayOverlaps, desc, eq, getColumns, l2Distance, ne, sql } from 'drizzle-orm';
+import { and, arrayOverlaps, desc, eq, getColumns, inArray, l2Distance, ne, sql } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
 import { type Track, tracks } from '../database/schema.js';
 
@@ -33,6 +33,14 @@ export class TracksRepository {
   async findById(id: string): Promise<Track | undefined> {
     const [track] = await this.db.select().from(tracks).where(eq(tracks.trackId, id)).limit(1);
     return track;
+  }
+
+  /** The tracks among `ids` that exist, in no particular order. */
+  findByIds(ids: string[]): Promise<Track[]> {
+    if (ids.length === 0) {
+      return Promise.resolve([]);
+    }
+    return this.db.select().from(tracks).where(inArray(tracks.trackId, ids));
   }
 
   /**

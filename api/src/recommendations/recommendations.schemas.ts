@@ -11,7 +11,9 @@ export type VibeQuery = z.infer<typeof vibeQuerySchema>;
 const unit = z.number().describe('0 to 1');
 
 export const vibeProfileSchema = z.object({
-  description: z.string().describe('Style and mood in one or two sentences'),
+  description: z
+    .string()
+    .describe('Style and mood of the music in one or two sentences, with no names or personal details'),
   genres: z.array(z.string()).describe('3 to 8 genres, only from the allowed list'),
   features: z.object({
     danceability: unit,
@@ -24,6 +26,9 @@ export const vibeProfileSchema = z.object({
     valence: unit,
     tempo: z.number().describe('BPM'),
   }),
+  shareable: z
+    .boolean()
+    .describe('Whether the request may appear in a public feed of recent recommendations'),
 });
 export type VibeProfile = z.infer<typeof vibeProfileSchema>;
 
@@ -36,6 +41,11 @@ export const picksSchema = z.object({
   ),
 });
 export type Picks = z.infer<typeof picksSchema>;
+
+export const recentQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(20).default(8),
+});
+export type RecentQuery = z.infer<typeof recentQuerySchema>;
 
 export interface RecommendedTrack extends TrackResponse {
   /** Why the model picked it; null when the model could not be reached. */
@@ -50,4 +60,18 @@ export interface RecommendationsResponse {
   /** False when the model failed and the list is the plain audio similarity. */
   aiAssisted: boolean;
   tracks: RecommendedTrack[];
+}
+
+export interface RecentRecommendation {
+  createdAt: string;
+  /** The catalog track the listener started from, or null for a free-text vibe. */
+  reference: TrackResponse | null;
+  /** The model's reading of the request: never the listener's own text. */
+  vibe: { description: string; genres: string[] };
+  /** The model's first picks. */
+  tracks: TrackResponse[];
+}
+
+export interface RecentRecommendationsResponse {
+  recent: RecentRecommendation[];
 }

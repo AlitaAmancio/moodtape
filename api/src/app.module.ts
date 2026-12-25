@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from '@ai-sdk/google';
 import { AiModule } from '@nestjs/ai';
-import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { Logger, Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { DrizzleModule } from '@nestjs/drizzle';
@@ -50,8 +50,14 @@ const DAY_MS = 24 * 60 * 60 * 1000;
             default: { model: google(config.getOrThrow<string>('GEMINI_MODEL')), fallback: 'reserve' },
             reserve: google(config.getOrThrow<string>('GEMINI_FALLBACK_MODEL')),
           },
-          // Retries cover the free tier's 429 and 503 answers.
-          defaults: { timeout: '30s', retry: { attempts: 3 } },
+          // Retries cover the free tier's 429 and 503 answers. A call answers in about 200-400
+          // output tokens: the cap bounds what a request crafted to make the model ramble can spend.
+          defaults: { timeout: '30s', retry: { attempts: 3 }, maxOutputTokens: 1_500 },
+          onUsage: ({ label, model, usage, durationMs, finishReason }) =>
+            new Logger('AiUsage').log(
+              `${label} ${model.modelId}: ${usage.inputTokens} in, ${usage.outputTokens} out ` +
+                `(${usage.reasoningTokens} reasoning), ${durationMs} ms, ${finishReason}`,
+            ),
         };
       },
     }),

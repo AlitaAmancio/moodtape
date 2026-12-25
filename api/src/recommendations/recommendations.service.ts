@@ -3,9 +3,11 @@ import { AiService } from '@nestjs/ai';
 import type { Track } from '../database/schema.js';
 import { toTrackResponse } from '../tracks/track-response.js';
 import { AUDIO_FEATURES, type FeatureStats, TracksRepository } from '../tracks/tracks.repository.js';
-import { describePrompt, INSTRUCTIONS, pickPrompt } from './recommendations.prompts.js';
+import { RecentRecommendationsRepository } from './recent-recommendations.repository.js';
+import { describePrompt, INSTRUCTIONS, listenerRequest, pickPrompt } from './recommendations.prompts.js';
 import {
   picksSchema,
+  type RecentRecommendationsResponse,
   type RecommendationsResponse,
   type VibeProfile,
   vibeProfileSchema,
@@ -18,6 +20,8 @@ const POOL_SIZE = 50;
 /** Model answers are kept a day, in memory, for at most this many requests. */
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const CACHE_SIZE = 500;
+/** Picks shown per entry of the recent feed. */
+const RECENT_PICKS = 3;
 
 interface Catalog {
   genres: string[];
@@ -33,7 +37,35 @@ export class RecommendationsService {
   constructor(
     private readonly ai: AiService,
     private readonly tracks: TracksRepository,
+    private readonly recentRepository: RecentRecommendationsRepository,
   ) {}
+
+  /** Recent model-assisted recommendations that the model judged fit to show to everyone. */
+  async recent(limit: number): Promise<RecentRecommendationsResponse> {
+    const rows = await this.recentRepository.list(limit);
+    const ids = rows.flatMap((row) => [
+      ...(row.referenceTrackId ? [row.referenceTrackId] : []),
+      ...row.trackIds.slice(0, RECENT_PICKS),
+    ]);
+    const byId = new Map((await this.tracks.findByIds([...new Set(ids)])).map((t) => [t.trackId, t]));
+    // A track missing after a catalog reload is skipped, and so is an entry left with no picks.
+    const recent = rows.flatMap((row) => {
+      const reference = row.referenceTrackId ? byId.get(row.referenceTrackId) : undefined;
+      const picks = row.trackIds.slice(0, RECENT_PICKS).flatMap((id) => byId.get(id) ?? []);
+      if (picks.length === 0 || (row.referenceTrackId && !reference)) {
+        return [];
+      }
+      return [
+        {
+          createdAt: row.createdAt.toISOString(),
+          reference: reference ? toTrackResponse(reference) : null,
+          vibe: { description: row.description, genres: row.genres },
+          tracks: picks.map(toTrackResponse),
+        },
+      ];
+    });
+    return { recent };
+  }
 
   /** A free-text vibe: without the model there is nothing to search with, so its failure is a 503. */
   async forVibe(vibe: string): Promise<RecommendationsResponse> {
@@ -46,7 +78,7 @@ export class RecommendationsService {
   }
 
   private async recommendForVibe(vibe: string): Promise<RecommendationsResponse> {
-    const reference = `a vibe described by a listener: "${vibe}"`;
+    const reference = listenerRequest(vibe);
     const profile = await this.describe(reference);
     if (!profile) {
       throw new ServiceUnavailableException('The recommendation model is unavailable, try again later');
@@ -89,6 +121,9 @@ export class RecommendationsService {
 
     const picks = profile ? await this.pick(reference, profile, candidates) : null;
     const chosen = picks ?? candidates.slice(0, COUNT).map((track) => ({ track, reason: null }));
+    if (profile && picks && isShareable(profile)) {
+      await this.share(profile, picks.map(({ track }) => track.trackId), referenceTrack?.trackId ?? null);
+    }
 
     return {
       reference: referenceTrack ? toTrackResponse(referenceTrack) : null,
@@ -120,6 +155,20 @@ export class RecommendationsService {
       }
     }
     return value;
+  }
+
+  /** Adds a request to the public feed. Failing to record it never fails the request. */
+  private async share(profile: VibeProfile, trackIds: string[], referenceTrackId: string | null) {
+    try {
+      await this.recentRepository.add({
+        referenceTrackId,
+        description: profile.description,
+        genres: profile.genres,
+        trackIds,
+      });
+    } catch (error) {
+      this.logger.warn(`recording a recent recommendation failed: ${String(error)}`);
+    }
   }
 
   /** Step 1: the model's reading of the reference. Null when the model fails. */
@@ -187,4 +236,17 @@ export class RecommendationsService {
 function clamp(feature: (typeof AUDIO_FEATURES)[number], value: number): number {
   const [min, max] = feature === 'loudness' ? [-60, 5] : feature === 'tempo' ? [30, 250] : [0, 1];
   return Math.min(max, Math.max(min, value));
+}
+
+/** Longest description shown in the public feed; the prompt asks for one or two sentences. */
+const MAX_SHARED_DESCRIPTION = 300;
+/** Links, e-mail addresses, handles and phone-like digit runs: never expected in a description. */
+const CONTACT_LIKE = /https?:|www\.|\.(com|net|org|io|br)\b|@|\d[\d\s().-]{6,}\d/i;
+
+/**
+ * The model's own judgement, checked in code as well: a request crafted to steer the model can
+ * also make it claim the description is shareable.
+ */
+function isShareable({ shareable, description }: VibeProfile): boolean {
+  return shareable && description.length <= MAX_SHARED_DESCRIPTION && !CONTACT_LIKE.test(description);
 }
