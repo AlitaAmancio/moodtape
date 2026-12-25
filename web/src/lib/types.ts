@@ -40,3 +40,16 @@ export interface RecommendationsResponse {
   aiAssisted: boolean;
   tracks: RecommendedTrack[];
 }
+
+export interface RecentRecommendation {
+  createdAt: string;
+  /** The catalog track the listener started from, or null for a free-text vibe. */
+  reference: Track | null;
+  /** The model's reading of the request: never the listener's own text. */
+  vibe: { description: string; genres: string[] };
+  tracks: Track[];
+}
+
+export interface RecentRecommendationsResponse {
+  recent: RecentRecommendation[];
+}

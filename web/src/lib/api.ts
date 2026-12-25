@@ -1,7 +1,14 @@
 import 'server-only';
 import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
-import type { RecommendationsResponse, SearchTracksResponse, Track } from './types';
+import { connection } from 'next/server';
+import type {
+  RecentRecommendation,
+  RecentRecommendationsResponse,
+  RecommendationsResponse,
+  SearchTracksResponse,
+  Track,
+} from './types';
 
 /** Spotify track IDs: 22 letters and digits. */
 export const TRACK_ID = /^[0-9A-Za-z]{22}$/;
@@ -76,4 +83,17 @@ export function getVibeRecommendations(vibe: string): Promise<RecommendationsRes
   const url = apiUrl('/recommendations');
   url.searchParams.set('vibe', vibe);
   return getRecommendations(url);
+}
+
+/** What other visitors asked for lately. Read at request time; an empty list if the API fails. */
+export async function getRecentRecommendations(): Promise<RecentRecommendation[]> {
+  await connection();
+  const url = apiUrl('/recommendations/recent');
+  url.searchParams.set('limit', '6');
+  try {
+    const data = await getJson<RecentRecommendationsResponse>(url);
+    return data?.recent ?? [];
+  } catch {
+    return [];
+  }
 }

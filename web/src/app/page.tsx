@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Genres } from '@/components/Genres';
+import { RecentFeed } from '@/components/RecentFeed';
 import { SongForm, VibeForm } from '@/components/SearchForm';
 import { searchTracks } from '@/lib/api';
 import styles from './page.module.css';
@@ -16,6 +17,9 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
       <Suspense fallback={<SongForm />}>
         <Search searchParams={searchParams} />
+      </Suspense>
+      <Suspense fallback={null}>
+        <RecentFeed />
       </Suspense>
     </div>
   );

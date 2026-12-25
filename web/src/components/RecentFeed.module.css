@@ -1,0 +1,67 @@
+.section {
+  display: grid;
+  gap: 8px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.note {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.reference {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.description {
+  margin: 0;
+  font-style: italic;
+}
+
+.picks {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.track {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.track:hover {
+  color: var(--accent);
+}
+
+.artists {
+  color: var(--muted);
+}
