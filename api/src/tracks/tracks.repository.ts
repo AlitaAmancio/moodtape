@@ -4,9 +4,25 @@ import { and, arrayOverlaps, desc, eq, getColumns, l2Distance, ne, sql } from 'd
 import type { Database } from '../database/database.js';
 import { type Track, tracks } from '../database/schema.js';
 
+export const AUDIO_FEATURES = [
+  'danceability',
+  'energy',
+  'loudness',
+  'speechiness',
+  'acousticness',
+  'instrumentalness',
+  'liveness',
+  'valence',
+  'tempo',
+] as const;
+export type AudioFeature = (typeof AUDIO_FEATURES)[number];
+
+/** Mean and population standard deviation of each audio feature over the catalog. */
+export type FeatureStats = Record<AudioFeature, { mean: number; std: number }>;
+
 export interface NearestOptions {
-  excludeId: string;
   limit: number;
+  excludeId?: string;
   genres?: string[];
 }
 
@@ -38,14 +54,46 @@ export class TracksRepository {
   }
 
   /** Tracks closest to `target` on the standardized audio features, closest first. */
-  findNearest(target: number[], { excludeId, limit, genres }: NearestOptions) {
+  findNearest(target: number[], { limit, excludeId, genres }: NearestOptions) {
     // pg returns the distance as a string; mapWith turns it into a number.
     const distance = l2Distance(tracks.features, target).mapWith(Number);
     return this.db
       .select({ ...getColumns(tracks), distance })
       .from(tracks)
-      .where(and(ne(tracks.trackId, excludeId), genres ? arrayOverlaps(tracks.genres, genres) : undefined))
+      .where(
+        and(
+          excludeId ? ne(tracks.trackId, excludeId) : undefined,
+          genres ? arrayOverlaps(tracks.genres, genres) : undefined,
+        ),
+      )
       .orderBy(distance)
       .limit(limit);
+  }
+
+  async listGenres(): Promise<string[]> {
+    const rows = await this.db
+      .selectDistinct({ genre: sql<string>`unnest(${tracks.genres})` })
+      .from(tracks);
+    return rows.map((row) => row.genre).sort();
+  }
+
+  /**
+   * The standardization behind the stored vectors, recomputed from the catalog itself: the same
+   * mean and population standard deviation scikit-learn's StandardScaler used in the notebook.
+   */
+  async featureStats(): Promise<FeatureStats> {
+    const columns = Object.fromEntries(
+      AUDIO_FEATURES.flatMap((feature) => [
+        [`${feature}Mean`, sql<number>`avg(${tracks[feature]})`.mapWith(Number)],
+        [`${feature}Std`, sql<number>`stddev_pop(${tracks[feature]})`.mapWith(Number)],
+      ]),
+    );
+    const [row] = await this.db.select(columns).from(tracks);
+    return Object.fromEntries(
+      AUDIO_FEATURES.map((feature) => [
+        feature,
+        { mean: row[`${feature}Mean`] as number, std: row[`${feature}Std`] as number },
+      ]),
+    ) as FeatureStats;
   }
 }
