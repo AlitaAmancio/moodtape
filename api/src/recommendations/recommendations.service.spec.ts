@@ -1,0 +1,173 @@
+import { NotFoundException, ServiceUnavailableException } from '@nestjs/common';
+import { AiModule } from '@nestjs/ai';
+import { FakeModel } from '@nestjs/ai/testing';
+import { Test } from '@nestjs/testing';
+import { vi } from 'vitest';
+import type { Track } from '../database/schema.js';
+import { AUDIO_FEATURES, type FeatureStats, TracksRepository } from '../tracks/tracks.repository.js';
+import { RecommendationsService } from './recommendations.service.js';
+
+const track = (id: string, genres = ['indie']): Track => ({
+  trackId: id,
+  trackName: `Song ${id}`,
+  artists: ['Artist'],
+  albumName: 'Album',
+  genres,
+  popularity: 50,
+  explicit: false,
+  durationMs: 200_000,
+  key: 0,
+  mode: 1,
+  timeSignature: 4,
+  danceability: 0.5,
+  energy: 0.5,
+  loudness: -6,
+  speechiness: 0.05,
+  acousticness: 0.3,
+  instrumentalness: 0,
+  liveness: 0.1,
+  valence: 0.4,
+  tempo: 120,
+  features: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+  searchText: `song ${id} artist`,
+});
+
+const pool = (size: number) => Array.from({ length: size }, (_, i) => track(`t${i + 1}`));
+
+// mean 0.5 and std 0.25 everywhere: a raw 0.75 becomes 1, a raw 0.25 becomes -1.
+const stats = Object.fromEntries(
+  AUDIO_FEATURES.map((feature) => [feature, { mean: 0.5, std: 0.25 }]),
+) as FeatureStats;
+
+const profile = {
+  description: 'Dark and slow',
+  genres: ['indie', 'made-up-genre', 'trip-hop'],
+  features: {
+    danceability: 0.75,
+    energy: 0.25,
+    loudness: 0.5,
+    speechiness: 0.5,
+    acousticness: 0.5,
+    instrumentalness: 2, // out of range: clamped to 1
+    liveness: 0.5,
+    valence: 0.25,
+    tempo: 0.5, // below the BPM range: clamped to 30
+  },
+};
+
+describe('RecommendationsService', () => {
+  const repository = {
+    findById: vi.fn(),
+    findNearest: vi.fn(),
+    listGenres: vi.fn(),
+    featureStats: vi.fn(),
+  };
+  let model: FakeModel;
+  let service: RecommendationsService;
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    repository.listGenres.mockResolvedValue(['indie', 'pop', 'trip-hop']);
+    repository.featureStats.mockResolvedValue(stats);
+    model = new FakeModel();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AiModule.forRoot({ models: { default: model }, defaults: { retry: false } })],
+      providers: [RecommendationsService, { provide: TracksRepository, useValue: repository }],
+    }).compile();
+    service = moduleRef.get(RecommendationsService);
+  });
+
+  it('turns a vibe into a target, searches the chosen genres and keeps valid picks', async () => {
+    const candidates = pool(12);
+    repository.findNearest.mockResolvedValue(candidates);
+    model.reply(
+      { object: profile },
+      {
+        object: {
+          picks: [
+            { id: 3, reason: 'Moody' },
+            { id: 3, reason: 'Repeated' },
+            { id: 99, reason: 'Not a candidate' },
+            { id: 1, reason: 'Slow' },
+          ],
+        },
+      },
+    );
+
+    const result = await service.forVibe('dark and slow');
+
+    const [target, options] = repository.findNearest.mock.calls[0];
+    expect(target).toEqual([1, -1, 0, 0, 0, 2, 0, -1, 118]);
+    expect(options).toEqual({ limit: 50, excludeId: undefined, genres: ['indie', 'trip-hop'] });
+    expect(result.aiAssisted).toBe(true);
+    expect(result.vibe).toEqual({ description: 'Dark and slow', genres: ['indie', 'trip-hop'] });
+    expect(result.tracks.map(({ id, reason }) => [id, reason])).toEqual([
+      ['t3', 'Moody'],
+      ['t1', 'Slow'],
+    ]);
+  });
+
+  it('answers 503 for a vibe when the model fails', async () => {
+    model.reply(new Error('quota exceeded'));
+
+    await expect(service.forVibe('dark and slow')).rejects.toBeInstanceOf(ServiceUnavailableException);
+    expect(repository.findNearest).not.toHaveBeenCalled();
+  });
+
+  it('falls back to audio similarity for a track when the model fails', async () => {
+    const reference = track('ref');
+    repository.findById.mockResolvedValue(reference);
+    repository.findNearest.mockResolvedValue(pool(12));
+    model.reply(new Error('quota exceeded'));
+
+    const result = await service.forTrack('ref');
+
+    expect(repository.findNearest).toHaveBeenCalledWith(reference.features, {
+      limit: 50,
+      excludeId: 'ref',
+      genres: undefined,
+    });
+    expect(result.aiAssisted).toBe(false);
+    expect(result.vibe).toBeNull();
+    expect(result.reference?.id).toBe('ref');
+    expect(result.tracks).toHaveLength(10);
+    expect(result.tracks.every(({ reason }) => reason === null)).toBe(true);
+  });
+
+  it('searches the whole catalog when the chosen genres have too few tracks', async () => {
+    repository.findNearest.mockResolvedValueOnce(pool(3)).mockResolvedValueOnce(pool(12));
+    model.reply({ object: profile }, { object: { picks: [{ id: 5, reason: 'Close' }] } });
+
+    const result = await service.forVibe('dark and slow');
+
+    expect(repository.findNearest).toHaveBeenCalledTimes(2);
+    expect(repository.findNearest.mock.calls[1][1]).toEqual({ limit: 50, excludeId: undefined });
+    expect(result.tracks.map(({ id }) => id)).toEqual(['t5']);
+  });
+
+  it('answers 404 for a track that is not in the catalog', async () => {
+    repository.findById.mockResolvedValue(undefined);
+
+    await expect(service.forTrack('missing')).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('answers a repeated request from the cache, without calling the model again', async () => {
+    repository.findNearest.mockResolvedValue(pool(12));
+    model.reply({ object: profile }, { object: { picks: [{ id: 1, reason: 'Slow' }] } });
+
+    const first = await service.forVibe('Dark and slow');
+    const second = await service.forVibe('dark and slow');
+
+    expect(second).toEqual(first);
+    expect(model.calls).toHaveLength(2);
+  });
+
+  it('does not cache a fallback answer', async () => {
+    repository.findById.mockResolvedValue(track('ref'));
+    repository.findNearest.mockResolvedValue(pool(12));
+    model.reply(new Error('quota exceeded'), { object: profile }, { object: { picks: [{ id: 2, reason: 'Close' }] } });
+
+    expect((await service.forTrack('ref')).aiAssisted).toBe(false);
+    expect((await service.forTrack('ref')).aiAssisted).toBe(true);
+  });
+});

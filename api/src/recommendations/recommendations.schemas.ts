@@ -1,0 +1,53 @@
+import { z } from 'zod';
+import type { TrackResponse } from '../tracks/tracks.schemas.js';
+
+export const vibeQuerySchema = z.object({
+  vibe: z.string().trim().min(3).max(200),
+});
+export type VibeQuery = z.infer<typeof vibeQuerySchema>;
+
+// What the model answers. Ranges are described rather than enforced: an estimate slightly out of
+// range is clamped in code instead of failing the whole call.
+const unit = z.number().describe('0 to 1');
+
+export const vibeProfileSchema = z.object({
+  description: z.string().describe('Style and mood in one or two sentences'),
+  genres: z.array(z.string()).describe('3 to 8 genres, only from the allowed list'),
+  features: z.object({
+    danceability: unit,
+    energy: unit,
+    loudness: z.number().describe('dB, about -60 to 0; typical songs -12 to -4'),
+    speechiness: unit,
+    acousticness: unit,
+    instrumentalness: unit,
+    liveness: unit,
+    valence: unit,
+    tempo: z.number().describe('BPM'),
+  }),
+});
+export type VibeProfile = z.infer<typeof vibeProfileSchema>;
+
+export const picksSchema = z.object({
+  picks: z.array(
+    z.object({
+      id: z.number().int().describe('The candidate number'),
+      reason: z.string().describe('At most 15 words'),
+    }),
+  ),
+});
+export type Picks = z.infer<typeof picksSchema>;
+
+export interface RecommendedTrack extends TrackResponse {
+  /** Why the model picked it; null when the model could not be reached. */
+  reason: string | null;
+}
+
+export interface RecommendationsResponse {
+  /** The catalog track the recommendations start from, if any. */
+  reference: TrackResponse | null;
+  /** How the model read the request; null when it could not be reached. */
+  vibe: { description: string; genres: string[] } | null;
+  /** False when the model failed and the list is the plain audio similarity. */
+  aiAssisted: boolean;
+  tracks: RecommendedTrack[];
+}
