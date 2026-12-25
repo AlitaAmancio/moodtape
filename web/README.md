@@ -14,21 +14,24 @@ npm run lint
 
 | Route | What it shows |
 |---|---|
-| `/` | Search by song or artist; the query lives in the URL (`/?q=brooklyn+baby`), so searches can be shared |
-| `/tracks/[id]` | The chosen track and the 10 closest in sound, each with Spotify's embed player |
+| `/` | A vibe form, and search by song or artist; the query lives in the URL (`/?q=brooklyn+baby`), so searches can be shared |
+| `/vibe` | Ten tracks the AI picked for a vibe described in free text (`/vibe?vibe=rainy+sunday+morning`), with how it read the vibe and why it picked each track |
+| `/tracks/[id]` | The chosen track and ten tracks the AI picked for it, each with its reason |
+
+Every track is shown with Spotify's embed player. When the AI is unavailable, a track page shows the 10 closest in sound instead and says so; a vibe page asks to try again.
 
 ## How it talks to the API
 
 Pages are Server Components: they call the API from the Next.js server and send ready HTML to the browser. The browser never calls the API directly, so the API's address stays private and the API needs no CORS setup. `src/lib/api.ts` imports `server-only`, which makes the build fail if a browser component ever imports it.
 
-Cache Components is enabled: each page is prerendered as a static shell (title, search form) and the data-dependent parts stream in through `<Suspense>`. API answers are cached for a day with `'use cache'`, since the catalog only changes when the data is reloaded.
+Cache Components is enabled: each page is prerendered as a static shell (title, search form) and the data-dependent parts stream in through `<Suspense>`. Search answers are cached for a day with `'use cache'`, since the catalog only changes when the data is reloaded. Recommendations are not: a model answer can take longer than the 54 seconds Next.js gives a `'use cache'` function to fill, so the API caches them instead. They are also rate-limited per visitor: the server passes on the visitor's address to the API in `X-Forwarded-For`, and a page shows a message when the limit is reached.
 
 ## Structure
 
 ```
 src/
   app/          routes (page.tsx), layout, not-found and error pages
-  components/   SearchForm, SpotifyEmbed, Genres
+  components/   SearchForm (song and vibe forms), Recommendations, SpotifyEmbed, Genres
   lib/          API client (server-only) and response types
 ```
 

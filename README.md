@@ -4,7 +4,7 @@
 
 Describe the vibe you're in the mood for, such as *"melancholic but danceable, for a late-night drive"*, and get songs that match.
 
-So far the project covers data preparation (cleaning a public dataset of Spotify tracks and choosing the audio features that describe how a track sounds) and an experiment showing that audio similarity alone is not enough, while combining it with a language model's knowledge of music is.
+So far the project covers data preparation (cleaning a public dataset of Spotify tracks and choosing the audio features that describe how a track sounds), an experiment showing that audio similarity alone is not enough while combining it with a language model's knowledge of music is, and an API and web app that run that combination: describe a vibe or pick a song, and get ten tracks from the catalog, each with the reason it was picked.
 
 ## How it works so far
 
@@ -57,9 +57,9 @@ An earlier check of Last.fm artist tags as a source of style context is in [anal
 
 ```
 analysis/   Data exploration, cleaning, feature preparation and recommendation experiments (Python notebooks)
-api/        NestJS API (TypeScript): track search and similar-tracks endpoints, database schema and migrations (Drizzle ORM); see api/README.md
+api/        NestJS API (TypeScript): track search, similar tracks and AI-assisted recommendations (Google Gemini), database schema and migrations (Drizzle ORM); see api/README.md
 db/         Database init scripts and the script that loads the tracks
-web/        Next.js front end (React): search a song, hear the closest tracks in sound; see web/README.md
+web/        Next.js front end (React): describe a vibe or search a song, hear the picks with their reasons; see web/README.md
 ```
 
 The repository is a small monorepo: the root `package.json` only orchestrates the two Node projects (`npm run dev` starts the database, the API and the front end together).
@@ -78,7 +78,7 @@ git config core.hooksPath .githooks                # reject commit messages that
 
 Then run `analysis/moodtape_analysis.ipynb` from top to bottom. It downloads the dataset from Kaggle (no credentials needed) and writes the clean files to `analysis/data/`, which is git-ignored.
 
-The experiment notebooks call external APIs and need free keys in `.env` (copy `.env.example`): `GEMINI_API_KEY` for `vibe_experiment.ipynb` (create it in a Google Cloud project **without billing**, so it stays on the free tier) and `LASTFM_API_KEY` for `lastfm_feasibility.ipynb`. API responses are cached in `analysis/data/`, so re-running does not call the APIs again.
+The experiment notebooks call external APIs and need free keys in `.env` (copy `.env.example`): `GEMINI_API_KEY` for `vibe_experiment.ipynb` and the API's recommendations (create it in a Google Cloud project **without billing**, so it stays on the free tier) and `LASTFM_API_KEY` for `lastfm_feasibility.ipynb`. API responses are cached in `analysis/data/`, so re-running does not call the APIs again.
 
 **Database** (Docker, Node.js 22): a PostgreSQL 17 container with the pgvector extension is defined in `docker-compose.yml`. Tracks are stored in a `tracks` table, with the 9 standardized features in a pgvector `vector(9)` column. The API owns the schema: it is defined with [Drizzle ORM](https://orm.drizzle.team) in [api/src/database/schema.ts](api/src/database/schema.ts), which also explains the indexing choices, and applied through versioned migrations in `api/drizzle/`. The Python script only loads the data.
 
@@ -103,5 +103,5 @@ Drizzle was chosen over TypeORM and Prisma because it supports pgvector natively
 
 - Spotify no longer provides audio features to new apps (since November 2024), so they come from a public Kaggle dataset ([Spotify Tracks Attributes and Popularity](https://www.kaggle.com/datasets/melissamonfared/spotify-tracks-attributes-and-popularity)). The catalog is limited to the tracks in that dataset.
 - Audio features describe how a track sounds, not its style, era, lyrics or cultural context. Tracks that are close on these features can still feel like a completely different vibe to a listener; the LLM step addresses this, but its quality was judged on only four cases by one listener.
-- The LLM knows popular tracks better than obscure ones, so its picks may favour them. It runs on a free tier with rate limits, and model availability can change.
+- The LLM knows popular tracks better than obscure ones, so its picks may favour them. It runs on a free tier with daily quotas, and model availability can change. To keep within the quota, the API caches answers for a day and limits recommendations per visitor (5 a minute, 50 a day) and in total (300 a day); rate-limit counts and the cache live in memory, so they reset when the API restarts and are not shared between instances.
 - The dataset is not redistributed in this repository; it is downloaded when the notebook runs.
