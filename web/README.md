@@ -31,8 +31,10 @@ Cache Components is enabled: each page is prerendered as a static shell (title, 
 ```
 src/
   app/          routes (page.tsx), layout, not-found and error pages
-  components/   SearchForm (song and vibe forms), Recommendations, SpotifyEmbed, Genres
+  components/   SearchForm (song and vibe forms), Recommendations, RecentFeed, Loading, CassetteIcon, SpotifyEmbed, Genres
   lib/          API client (server-only) and response types
 ```
 
 Styles are CSS Modules (one `.module.css` per component, scoped to it) with shared colors as CSS variables in `app/globals.css`.
+
+The look is a cassette mixtape, a sibling of the VHS tapes in the author's portfolio: the same night palette, the pixel font Pixelify Sans for headings (self-hosted by `next/font`, so the browser makes no request to Google), recommendations as the two sides of a tape (A1-A5, B1-B5) with the AI's reasons as liner notes, and recent requests as tapes on a shelf whose label color follows their genre. The loading reels stop turning for visitors who ask for reduced motion.
