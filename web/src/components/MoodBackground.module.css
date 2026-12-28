@@ -9,12 +9,18 @@
 
 /* OKLCH: lightness, chroma and hue are separate, so the hue can move with valence without the glow changing brightness by accident. */
 .glow {
+  /* A square wider than the screen's diagonal, centered: however far it turns, its edges never come into view. */
   position: absolute;
-  inset: -30%;
+  top: 50%;
+  left: 50%;
+  width: 150vmax;
+  height: 150vmax;
+  translate: -50% -50%;
+  /* Each spot fades out well inside the square: a spot still colored at the edge would show as a straight line. */
   background:
-    radial-gradient(circle at 30% 35%, oklch(var(--mood-light) 0.16 var(--mood-hue)), transparent 35%),
-    radial-gradient(circle at 70% 55%, oklch(calc(var(--mood-light) - 0.05) 0.15 calc(var(--mood-hue) + 40)), transparent 40%),
-    radial-gradient(circle at 45% 80%, oklch(calc(var(--mood-light) - 0.1) 0.12 calc(var(--mood-hue) - 40)), transparent 35%);
+    radial-gradient(circle 32vmax at 40% 42%, oklch(var(--mood-light) 0.16 var(--mood-hue)), transparent),
+    radial-gradient(circle 36vmax at 60% 52%, oklch(calc(var(--mood-light) - 0.05) 0.15 calc(var(--mood-hue) + 40)), transparent),
+    radial-gradient(circle 30vmax at 47% 62%, oklch(calc(var(--mood-light) - 0.1) 0.12 calc(var(--mood-hue) - 40)), transparent);
   opacity: var(--mood-glow);
   /* rotate and scale are separate properties, so the drift and the pulse animate without overriding each other. */
   animation:
