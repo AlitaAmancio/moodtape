@@ -18,6 +18,8 @@ npm run lint
 | `/vibe` | Ten tracks the AI picked for a vibe described in free text (`/vibe?vibe=rainy+sunday+morning`), with how it read the vibe and why it picked each track |
 | `/tracks/[id]` | The chosen track and ten tracks the AI picked for it, each with its reason |
 
+When a song is not in the catalog, or the results may not be the one the visitor meant, the search offers to find songs that sound like it: the AI reads the song it knows and picks from the catalog, through the vibe page (`songs that sound like "espresso sabrina"`). It is a button, not a link, so it is never prefetched and the AI is only called when the visitor asks.
+
 Every track is shown with Spotify's embed player. When the AI is unavailable, a track page shows the 10 closest in sound instead and says so; a vibe page asks to try again.
 
 ## How it talks to the API
@@ -31,7 +33,7 @@ Cache Components is enabled: each page is prerendered as a static shell (title, 
 ```
 src/
   app/          routes (page.tsx), layout, not-found and error pages
-  components/   SearchForm (song and vibe forms), Recommendations, MoodBackground, RecentFeed, Loading, CassetteIcon, SpotifyEmbed, Genres
+  components/   SearchForm (song and vibe forms), FindSimilar, Recommendations, MoodBackground, RecentFeed, Loading, CassetteIcon, SpotifyEmbed, Genres
   lib/          API client (server-only) and response types
 ```
 
