@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import type { RecommendationsResponse, RecommendedTrack } from '@/lib/types';
 import { Genres } from './Genres';
+import { MoodBackground } from './MoodBackground';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import styles from './Recommendations.module.css';
 
@@ -41,6 +42,7 @@ export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsRes
 
   return (
     <section className={styles.tape}>
+      <MoodBackground tracks={tracks} />
       <h2 className={styles.heading}>{aiAssisted ? 'Your mixtape' : 'Closest in sound'}</h2>
       {vibe && (
         <div className={styles.notes}>
@@ -54,8 +56,10 @@ export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsRes
           The AI could not pick tracks right now (its free quota may be used up), so these are the closest in sound.
         </p>
       )}
-      <Side name="A" tracks={sideA} />
-      {sideB.length > 0 && <Side name="B" tracks={sideB} />}
+      <div className={styles.sides}>
+        <Side name="A" tracks={sideA} />
+        {sideB.length > 0 && <Side name="B" tracks={sideB} />}
+      </div>
     </section>
   );
 }

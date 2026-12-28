@@ -1,0 +1,58 @@
+.mood {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fade-in 2s ease-out;
+}
+
+/* OKLCH: lightness, chroma and hue are separate, so the hue can move with valence without the glow changing brightness by accident. */
+.glow {
+  position: absolute;
+  inset: -30%;
+  background:
+    radial-gradient(circle at 30% 35%, oklch(var(--mood-light) 0.16 var(--mood-hue)), transparent 35%),
+    radial-gradient(circle at 70% 55%, oklch(calc(var(--mood-light) - 0.05) 0.15 calc(var(--mood-hue) + 40)), transparent 40%),
+    radial-gradient(circle at 45% 80%, oklch(calc(var(--mood-light) - 0.1) 0.12 calc(var(--mood-hue) - 40)), transparent 35%);
+  opacity: var(--mood-glow);
+  /* rotate and scale are separate properties, so the drift and the pulse animate without overriding each other. */
+  animation:
+    drift var(--mood-drift) linear infinite,
+    pulse var(--mood-bar) ease-in-out infinite;
+  will-change: rotate, scale;
+}
+
+.mood::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: var(--mood-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+}
+
+@keyframes drift {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes pulse {
+  50% {
+    scale: var(--mood-pulse);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mood,
+  .glow {
+    animation: none;
+  }
+}
