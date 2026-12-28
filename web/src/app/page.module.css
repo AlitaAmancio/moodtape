@@ -14,10 +14,6 @@
   color: var(--muted);
 }
 
-.status {
-  color: var(--muted);
-}
-
 .results {
   display: grid;
   gap: 8px;

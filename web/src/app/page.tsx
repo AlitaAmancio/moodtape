@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
+import { FindSimilar } from '@/components/FindSimilar';
 import { Loading } from '@/components/Loading';
 import { Genres } from '@/components/Genres';
 import { RecentFeed } from '@/components/RecentFeed';
@@ -50,20 +51,23 @@ async function Results({ query }: { query: string }) {
   const tracks = await searchTracks(query);
 
   if (tracks.length === 0) {
-    return <p className={styles.status}>No songs found for “{query}”.</p>;
+    return <FindSimilar query={query} missing />;
   }
 
   return (
-    <ul className={styles.results}>
-      {tracks.map((track) => (
-        <li key={track.id}>
-          <Link href={`/tracks/${track.id}`} className={styles.result}>
-            <span className={styles.name}>{track.name}</span>
-            <span className={styles.artists}>{track.artists.join(', ')}</span>
-            <Genres genres={track.genres} />
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <>
+      <ul className={styles.results}>
+        {tracks.map((track) => (
+          <li key={track.id}>
+            <Link href={`/tracks/${track.id}`} className={styles.result}>
+              <span className={styles.name}>{track.name}</span>
+              <span className={styles.artists}>{track.artists.join(', ')}</span>
+              <Genres genres={track.genres} />
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <FindSimilar query={query} missing={false} />
+    </>
   );
 }
