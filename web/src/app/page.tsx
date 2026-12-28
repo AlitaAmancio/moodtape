@@ -14,11 +14,15 @@ export default function Home({ searchParams }: PageProps<'/'>) {
         <h1 className={styles.title}>Find songs for the mood you are in</h1>
         <p className={styles.lead}>Pick a song you love or describe a vibe, and an AI picks matching tracks from the catalog, saying why.</p>
       </section>
-      <VibeForm />
-      {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
-      <Suspense fallback={<SongForm />}>
-        <Search searchParams={searchParams} />
-      </Suspense>
+      <div className={styles.forms}>
+        <VibeForm />
+        <div className={styles.column}>
+          {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
+          <Suspense fallback={<SongForm />}>
+            <Search searchParams={searchParams} />
+          </Suspense>
+        </div>
+      </div>
       <Suspense fallback={null}>
         <RecentFeed />
       </Suspense>

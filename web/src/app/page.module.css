@@ -48,3 +48,18 @@
 .artists {
   color: var(--muted);
 }
+
+.forms,
+.column {
+  display: grid;
+  align-items: start;
+  align-content: start;
+  gap: 24px;
+}
+
+@media (min-width: 900px) {
+  .forms {
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+}

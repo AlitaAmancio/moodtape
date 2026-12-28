@@ -103,3 +103,16 @@
 .more:hover {
   text-decoration: underline;
 }
+
+.sides {
+  display: grid;
+  gap: 28px;
+}
+
+@media (min-width: 900px) {
+  .sides {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    gap: 40px;
+  }
+}
