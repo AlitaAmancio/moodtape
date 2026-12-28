@@ -17,13 +17,15 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       </section>
       <div className={styles.forms}>
         <VibeForm />
-        <div className={styles.column}>
-          {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
-          <Suspense fallback={<SongForm />}>
-            <Search searchParams={searchParams} />
-          </Suspense>
-        </div>
+        {/* The query comes from the URL, known only at request time: the empty form is the fallback. */}
+        <Suspense fallback={<SongForm />}>
+          <SongSearch searchParams={searchParams} />
+        </Suspense>
       </div>
+      {/* Below both forms rather than under the song form, so wide screens use the whole row. */}
+      <Suspense fallback={null}>
+        <SearchResults searchParams={searchParams} />
+      </Suspense>
       <Suspense fallback={null}>
         <RecentFeed />
       </Suspense>
@@ -31,19 +33,29 @@ export default function Home({ searchParams }: PageProps<'/'>) {
   );
 }
 
-async function Search({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+type SearchProps = Pick<PageProps<'/'>, 'searchParams'>;
+
+async function readQuery(searchParams: SearchProps['searchParams']): Promise<string> {
   const { q } = await searchParams;
-  const query = typeof q === 'string' ? q.trim() : '';
+  return typeof q === 'string' ? q.trim() : '';
+}
+
+async function SongSearch({ searchParams }: SearchProps) {
+  return <SongForm defaultValue={await readQuery(searchParams)} />;
+}
+
+async function SearchResults({ searchParams }: SearchProps) {
+  const query = await readQuery(searchParams);
+  if (query.length < 2) {
+    return null;
+  }
 
   return (
-    <>
-      <SongForm defaultValue={query} />
-      {query.length >= 2 && (
-        <Suspense key={query} fallback={<Loading>Searching…</Loading>}>
-          <Results query={query} />
-        </Suspense>
-      )}
-    </>
+    <section className={styles.search} aria-label="Search results">
+      <Suspense key={query} fallback={<Loading>Searching…</Loading>}>
+        <Results query={query} />
+      </Suspense>
+    </section>
   );
 }
 

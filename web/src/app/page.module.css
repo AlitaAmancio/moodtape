@@ -16,7 +16,8 @@
 
 .results {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -24,7 +25,9 @@
 
 .result {
   display: grid;
+  align-content: start;
   gap: 4px;
+  height: 100%;
   padding: 12px 14px;
   text-decoration: none;
   background: var(--surface);
@@ -46,7 +49,7 @@
 }
 
 .forms,
-.column {
+.search {
   display: grid;
   align-items: start;
   align-content: start;
