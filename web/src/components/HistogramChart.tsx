@@ -1,5 +1,6 @@
 import type { Histogram } from '@/lib/types';
 import styles from './HistogramChart.module.css';
+import { Bone } from './Skeleton';
 
 const full = new Intl.NumberFormat('en');
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
@@ -56,6 +57,27 @@ export function HistogramChart({ title, axis, histogram, binLabel }: HistogramCh
           </tbody>
         </table>
       </details>
+    </figure>
+  );
+}
+
+/** A chart card with blank columns, for the catalog page's loading state. */
+export function HistogramSkeleton({ title }: { title: string }) {
+  const heights = [40, 60, 75, 85, 70, 55, 45, 35, 25, 20];
+  return (
+    <figure className={styles.figure} aria-hidden="true">
+      <figcaption className={styles.title}>{title}</figcaption>
+      <div className={styles.plot}>
+        {heights.map((height, index) => (
+          <div key={index} className={styles.slot}>
+            <span className={styles.skeletonColumn} style={{ height: `${height}%` }}>
+              <Bone height="100%" />
+            </span>
+          </div>
+        ))}
+      </div>
+      <Bone width="100%" height="0.8em" />
+      <Bone width="7rem" height="0.85em" />
     </figure>
   );
 }

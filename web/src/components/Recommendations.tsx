@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { RecommendationsResponse, RecommendedTrack } from '@/lib/types';
 import { Genres } from './Genres';
 import { MoodBackground } from './MoodBackground';
+import { Bone } from './Skeleton';
 import { SpotifyEmbed } from './SpotifyEmbed';
 import styles from './Recommendations.module.css';
 
@@ -59,6 +60,40 @@ export function Recommendations({ vibe, aiAssisted, tracks }: RecommendationsRes
       <div className={styles.sides}>
         <Side name="A" tracks={sideA} />
         {sideB.length > 0 && <Side name="B" tracks={sideB} />}
+      </div>
+    </section>
+  );
+}
+
+/** The tape's shape while the AI picks: liner notes and both sides, with blank players. */
+export function RecommendationsSkeleton() {
+  return (
+    <section className={styles.tape} aria-hidden="true">
+      <div className={styles.notes}>
+        <Bone width="6rem" height="0.8em" />
+        <Bone width="85%" />
+        <Bone width="50%" height="1.25em" />
+      </div>
+      <div className={styles.sides}>
+        {(['A', 'B'] as const).map((name) => (
+          <section key={name} className={styles.side}>
+            <h3 className={styles.sideName}>Side {name}</h3>
+            <ol className={styles.list}>
+              {Array.from({ length: SIDE_LENGTH }, (_, i) => (
+                <li key={i} className={styles.item}>
+                  <span className={styles.number}>
+                    {name}
+                    {i + 1}
+                  </span>
+                  <div className={styles.body}>
+                    <Bone height="80px" />
+                    <Bone width="90%" />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))}
       </div>
     </section>
   );

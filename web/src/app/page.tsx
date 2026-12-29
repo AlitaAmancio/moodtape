@@ -1,9 +1,9 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { FindSimilar } from '@/components/FindSimilar';
-import { Loading } from '@/components/Loading';
 import { Genres } from '@/components/Genres';
-import { RecentFeed } from '@/components/RecentFeed';
+import { RecentFeed, RecentFeedSkeleton } from '@/components/RecentFeed';
+import { Bone, LoadingStatus } from '@/components/Skeleton';
 import { SongForm, VibeForm } from '@/components/SearchForm';
 import { searchTracks } from '@/lib/api';
 import styles from './page.module.css';
@@ -30,7 +30,7 @@ export default function Home({ searchParams }: PageProps<'/'>) {
       <Suspense fallback={null}>
         <SearchResults searchParams={searchParams} />
       </Suspense>
-      <Suspense fallback={null}>
+      <Suspense fallback={<RecentFeedSkeleton />}>
         <RecentFeed />
       </Suspense>
     </div>
@@ -56,7 +56,7 @@ async function SearchResults({ searchParams }: SearchProps) {
 
   return (
     <section className={styles.search} aria-label="Search results">
-      <Suspense key={query} fallback={<Loading>Searching…</Loading>}>
+      <Suspense key={query} fallback={<ResultsSkeleton />}>
         <Results query={query} />
       </Suspense>
     </section>
@@ -84,6 +84,23 @@ async function Results({ query }: { query: string }) {
         ))}
       </ul>
       <FindSimilar query={query} missing={false} />
+    </>
+  );
+}
+
+function ResultsSkeleton() {
+  return (
+    <>
+      <LoadingStatus>Searching…</LoadingStatus>
+      <ul className={styles.results} aria-hidden="true">
+        {Array.from({ length: 6 }, (_, index) => (
+          <li key={index} className={styles.result}>
+            <Bone width="70%" />
+            <Bone width="45%" />
+            <Bone width="5rem" height="1.25em" />
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

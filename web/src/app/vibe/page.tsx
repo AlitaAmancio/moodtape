@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { Loading } from '@/components/Loading';
-import { Recommendations } from '@/components/Recommendations';
+import { Recommendations, RecommendationsSkeleton } from '@/components/Recommendations';
 import { VibeForm } from '@/components/SearchForm';
 import { getVibeRecommendations } from '@/lib/api';
 import styles from './page.module.css';
@@ -29,7 +29,12 @@ async function Vibe({ searchParams }: Pick<PageProps<'/vibe'>, 'searchParams'>) 
       {text.length >= 3 && (
         <Suspense
           key={text}
-          fallback={<Loading>Recording your mixtape…</Loading>}
+          fallback={
+            <>
+              <Loading>Recording your mixtape…</Loading>
+              <RecommendationsSkeleton />
+            </>
+          }
         >
           <VibeRecommendations vibe={text} />
         </Suspense>

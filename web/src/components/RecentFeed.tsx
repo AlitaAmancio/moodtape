@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getRecentRecommendations } from '@/lib/api';
 import type { Track } from '@/lib/types';
 import { Genres } from './Genres';
+import { Bone, LoadingStatus } from './Skeleton';
 import styles from './RecentFeed.module.css';
 
 // Label colors of the tapes on the shelf, as on the spines of the author's portfolio.
@@ -55,6 +56,31 @@ export async function RecentFeed() {
                 </li>
               ))}
             </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** Three blank tapes in the shape of the feed, so the page does not jump when it arrives. */
+export function RecentFeedSkeleton() {
+  return (
+    <section className={styles.section}>
+      <h2 className={styles.heading}>What others are listening to</h2>
+      <p className={styles.note}>Recent requests as the AI described them, never in the listener’s own words.</p>
+      <LoadingStatus>Loading recent requests…</LoadingStatus>
+      <ul className={styles.list}>
+        {[0, 1, 2].map((index) => (
+          <li key={index} className={styles.item} style={{ '--label': 'var(--border)' } as React.CSSProperties}>
+            <Bone width="95%" />
+            <Bone width="70%" />
+            <Bone width="60%" height="1.25em" />
+            <div className={styles.picks}>
+              <Bone width="80%" height="0.9em" />
+              <Bone width="65%" height="0.9em" />
+              <Bone width="75%" height="0.9em" />
+            </div>
           </li>
         ))}
       </ul>

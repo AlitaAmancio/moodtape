@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { Loading } from '@/components/Loading';
-import { Recommendations } from '@/components/Recommendations';
+import { Recommendations, RecommendationsSkeleton } from '@/components/Recommendations';
+import { Bone } from '@/components/Skeleton';
 import { SpotifyEmbed } from '@/components/SpotifyEmbed';
 import { getTrackRecommendations, TRACK_ID } from '@/lib/api';
 import styles from './page.module.css';
@@ -14,7 +15,17 @@ export default function TrackPage({ params }: PageProps<'/tracks/[id]'>) {
         ← New search
       </Link>
       <Suspense
-        fallback={<Loading>Recording your mixtape…</Loading>}
+        fallback={
+          <>
+            <section className={styles.reference} aria-hidden="true">
+              <Bone width="16rem" height="2.5rem" />
+              <Bone width="9rem" />
+              <Bone height="152px" />
+            </section>
+            <Loading>Recording your mixtape…</Loading>
+            <RecommendationsSkeleton />
+          </>
+        }
       >
         <TrackRecommendations params={params} />
       </Suspense>

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
-import { HistogramChart } from '@/components/HistogramChart';
-import { Loading } from '@/components/Loading';
+import { HistogramChart, HistogramSkeleton } from '@/components/HistogramChart';
+import { Bone, LoadingStatus } from '@/components/Skeleton';
 import { getCatalog } from '@/lib/api';
 import type { Histogram } from '@/lib/types';
 import styles from './page.module.css';
@@ -27,7 +27,7 @@ export default function CatalogPage() {
           it doesn’t.
         </p>
       </section>
-      <Suspense fallback={<Loading>Reading the shelves…</Loading>}>
+      <Suspense fallback={<CatalogSkeleton />}>
         <CatalogOverview />
       </Suspense>
     </div>
@@ -128,6 +128,33 @@ async function CatalogOverview() {
             </li>
           ))}
         </ul>
+      </section>
+    </>
+  );
+}
+
+const CHART_TITLES = ['Mood (valence)', 'Energy', 'Danceability', 'Acousticness', 'Tempo'];
+
+function CatalogSkeleton() {
+  return (
+    <>
+      <LoadingStatus>Reading the shelves…</LoadingStatus>
+      <div className={styles.tiles} aria-hidden="true">
+        {['Tracks', 'Artists', 'Genres'].map((label) => (
+          <div key={label} className={styles.tile}>
+            <span className={styles.tileLabel}>{label}</span>
+            <Bone width="60%" height="1.8rem" />
+          </div>
+        ))}
+      </div>
+      <section className={styles.section} aria-hidden="true">
+        <h2 className={styles.heading}>How it sounds</h2>
+        <p className={styles.note}>How many tracks sit at each point of the audio features the recommendations compare.</p>
+        <div className={styles.charts}>
+          {CHART_TITLES.map((title) => (
+            <HistogramSkeleton key={title} title={title} />
+          ))}
+        </div>
       </section>
     </>
   );
