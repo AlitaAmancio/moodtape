@@ -7,6 +7,7 @@ import { DrizzleModule } from '@nestjs/drizzle';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { z } from 'zod';
+import { CatalogModule } from './catalog/catalog.module.js';
 import { RecommendationsModule } from './recommendations/recommendations.module.js';
 import { TracksModule } from './tracks/tracks.module.js';
 
@@ -71,6 +72,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
       ],
     }),
     TracksModule,
+    CatalogModule,
     RecommendationsModule,
   ],
   providers: [
