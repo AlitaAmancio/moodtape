@@ -12,6 +12,9 @@
   --accent: #ffcb4d;
   --accent-2: #c9b8ff;
   --on-accent: #1b1530;
+  /* Data marks: a deeper lavender than --accent-2, which is too light to read as a chart color. */
+  --chart: #9d85f2;
+  --chart-hover: #b9a8f8;
 
   --font-display: var(--font-pixel), system-ui, sans-serif;
 }

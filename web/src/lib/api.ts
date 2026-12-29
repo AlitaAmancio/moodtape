@@ -3,6 +3,7 @@ import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import type {
+  Catalog,
   RecentRecommendation,
   RecentRecommendationsResponse,
   RecommendationsResponse,
@@ -43,6 +44,12 @@ export async function searchTracks(query: string): Promise<Track[]> {
   url.searchParams.set('limit', '10');
   const data = await getJson<SearchTracksResponse>(url);
   return data?.results ?? [];
+}
+
+export async function getCatalog(): Promise<Catalog | null> {
+  'use cache';
+  cacheLife('hours');
+  return getJson<Catalog>(apiUrl('/catalog'));
 }
 
 // Recommendations are not cached here: a model answer can take longer than the time Next.js gives

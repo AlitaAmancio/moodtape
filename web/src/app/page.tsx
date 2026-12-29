@@ -13,7 +13,11 @@ export default function Home({ searchParams }: PageProps<'/'>) {
     <div className={styles.page}>
       <section>
         <h1 className={styles.title}>Find songs for the mood you are in</h1>
-        <p className={styles.lead}>Pick a song you love or describe a vibe, and an AI picks matching tracks from the catalog, saying why.</p>
+        <p className={styles.lead}>Pick a song you love or describe a vibe, and an AI picks matching tracks from the catalog, saying why.{' '}
+          <Link href="/catalog" className={styles.catalogLink}>
+            What’s in the catalog?
+          </Link>
+        </p>
       </section>
       <div className={styles.forms}>
         <VibeForm />

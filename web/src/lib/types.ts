@@ -53,3 +53,26 @@ export interface RecentRecommendation {
 export interface RecentRecommendationsResponse {
   recent: RecentRecommendation[];
 }
+
+export interface Count {
+  name: string;
+  tracks: number;
+}
+
+/** Equal-width bins between `min` and `max`; values outside are counted in the first or last bin. */
+export interface Histogram {
+  min: number;
+  max: number;
+  counts: number[];
+}
+
+export interface Catalog {
+  tracks: number;
+  artists: number;
+  /** Tracks per genre, by name. A track can carry several genres. */
+  genres: Count[];
+  topArtists: Count[];
+  distributions: Record<'valence' | 'energy' | 'danceability' | 'acousticness' | 'tempo', Histogram>;
+  /** Tracks with no detected beat, left out of the tempo histogram. */
+  tracksWithoutTempo: number;
+}

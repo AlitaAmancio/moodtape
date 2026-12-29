@@ -23,6 +23,9 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
               <CassetteIcon />
               moodtape
             </Link>
+            <Link href="/catalog" className={styles.nav}>
+              Catalog
+            </Link>
           </header>
           <main>{children}</main>
           <footer className={styles.footer}>

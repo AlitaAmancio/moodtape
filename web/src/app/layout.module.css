@@ -8,6 +8,24 @@
   gap: 32px;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nav {
+  font-family: var(--font-display);
+  color: var(--accent-2);
+  text-decoration: none;
+}
+
+.nav:hover {
+  color: var(--accent);
+}
+
 .logo {
   display: inline-flex;
   align-items: center;
