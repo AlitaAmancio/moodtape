@@ -129,12 +129,30 @@ What a crafted request can make the model do is bounded by the code, not by the 
 
 Errors: `400` for an invalid `limit`. This route reads only the database, so it has the general rate limit, not the model's.
 
+### `GET /catalog`
+
+What the catalog holds, for the web's catalog page: the number of tracks and artists, tracks per genre, the ten artists with the most tracks, and histograms of five audio features (valence, energy, danceability and acousticness in ten bins from 0 to 1; tempo in seven bins of 20 bpm from 60 to 200, the edge bins open-ended, without the tracks whose tempo is 0).
+
+```json
+{
+  "tracks": 81343,
+  "artists": 29859,
+  "genres": [{ "name": "acoustic", "tracks": 941 }, "..."],
+  "topArtists": [{ "name": "Pritam", "tracks": 315 }, "..."],
+  "distributions": { "valence": { "min": 0, "max": 1, "counts": [7169, 8988, "..."] }, "...": "..." },
+  "tracksWithoutTempo": 145
+}
+```
+
+All of it is computed in SQL (`unnest` for the genre and artist arrays, `width_bucket` for the bins), about a second over the whole table. The catalog only changes when `db/load_tracks.py` reloads it, so the answer is kept in memory for an hour and shared by every visitor; a failed computation is not kept.
+
 ## Structure
 
 ```
 src/
   database/   Drizzle schema (the tracks table) and the injected database type
   tracks/     controller (HTTP), service (rules, response shape), repository (queries), Zod schemas
+  catalog/    the catalog overview: SQL aggregates, cached in memory
   recommendations/  the model-assisted flow: service, prompts, schemas of the model's answers
 drizzle/      generated SQL migrations
 test/         end-to-end tests
