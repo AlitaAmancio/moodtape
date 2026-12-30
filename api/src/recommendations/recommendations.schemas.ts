@@ -1,8 +1,14 @@
 import { z } from 'zod';
 import type { TrackResponse } from '../tracks/tracks.schemas.js';
 
+/** Languages the model writes in: the site's languages. */
+export const LANGUAGES = ['en', 'pt', 'es'] as const;
+export type Language = (typeof LANGUAGES)[number];
+const lang = z.enum(LANGUAGES).default('en');
+
 export const vibeQuerySchema = z.object({
   vibe: z.string().trim().min(3).max(200),
+  lang,
 });
 export type VibeQuery = z.infer<typeof vibeQuerySchema>;
 
@@ -42,8 +48,12 @@ export const picksSchema = z.object({
 });
 export type Picks = z.infer<typeof picksSchema>;
 
+export const languageQuerySchema = z.object({ lang });
+export type LanguageQuery = z.infer<typeof languageQuerySchema>;
+
 export const recentQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(20).default(8),
+  lang,
 });
 export type RecentQuery = z.infer<typeof recentQuerySchema>;
 

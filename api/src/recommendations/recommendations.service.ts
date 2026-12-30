@@ -6,6 +6,7 @@ import { AUDIO_FEATURES, type FeatureStats, TracksRepository } from '../tracks/t
 import { RecentRecommendationsRepository } from './recent-recommendations.repository.js';
 import { describePrompt, INSTRUCTIONS, listenerRequest, pickPrompt } from './recommendations.prompts.js';
 import {
+  type Language,
   picksSchema,
   type RecentRecommendationsResponse,
   type RecommendationsResponse,
@@ -41,8 +42,8 @@ export class RecommendationsService {
   ) {}
 
   /** Recent model-assisted recommendations that the model judged fit to show to everyone. */
-  async recent(limit: number): Promise<RecentRecommendationsResponse> {
-    const rows = await this.recentRepository.list(limit);
+  async recent(limit: number, language: Language): Promise<RecentRecommendationsResponse> {
+    const rows = await this.recentRepository.list(limit, language);
     const ids = rows.flatMap((row) => [
       ...(row.referenceTrackId ? [row.referenceTrackId] : []),
       ...row.trackIds.slice(0, RECENT_PICKS),
@@ -68,33 +69,33 @@ export class RecommendationsService {
   }
 
   /** A free-text vibe: without the model there is nothing to search with, so its failure is a 503. */
-  async forVibe(vibe: string): Promise<RecommendationsResponse> {
-    return this.cached(`vibe:${vibe.toLowerCase()}`, () => this.recommendForVibe(vibe));
+  async forVibe(vibe: string, language: Language): Promise<RecommendationsResponse> {
+    return this.cached(`${language}:vibe:${vibe.toLowerCase()}`, () => this.recommendForVibe(vibe, language));
   }
 
   /** A catalog track: its real audio features are the target; without the model, plain audio similarity. */
-  async forTrack(id: string): Promise<RecommendationsResponse> {
-    return this.cached(`track:${id}`, () => this.recommendForTrack(id));
+  async forTrack(id: string, language: Language): Promise<RecommendationsResponse> {
+    return this.cached(`${language}:track:${id}`, () => this.recommendForTrack(id, language));
   }
 
-  private async recommendForVibe(vibe: string): Promise<RecommendationsResponse> {
+  private async recommendForVibe(vibe: string, language: Language): Promise<RecommendationsResponse> {
     const reference = listenerRequest(vibe);
-    const profile = await this.describe(reference);
+    const profile = await this.describe(reference, language);
     if (!profile) {
       throw new ServiceUnavailableException('The recommendation model is unavailable, try again later');
     }
     const target = await this.standardize(profile.features);
-    return this.recommend({ reference, profile, target });
+    return this.recommend({ reference, profile, target, language });
   }
 
-  private async recommendForTrack(id: string): Promise<RecommendationsResponse> {
+  private async recommendForTrack(id: string, language: Language): Promise<RecommendationsResponse> {
     const track = await this.tracks.findById(id);
     if (!track) {
       throw new NotFoundException(`Track ${id} not found`);
     }
     const reference = `the song "${track.trackName}" by ${track.artists.join(', ')}`;
-    const profile = await this.describe(reference);
-    return this.recommend({ reference, profile, target: track.features, referenceTrack: track });
+    const profile = await this.describe(reference, language);
+    return this.recommend({ reference, profile, target: track.features, referenceTrack: track, language });
   }
 
   private async recommend({
@@ -102,11 +103,13 @@ export class RecommendationsService {
     profile,
     target,
     referenceTrack,
+    language,
   }: {
     reference: string;
     profile: VibeProfile | null;
     target: number[];
     referenceTrack?: Track;
+    language: Language;
   }): Promise<RecommendationsResponse> {
     const excludeId = referenceTrack?.trackId;
     let candidates = await this.tracks.findNearest(target, {
@@ -119,10 +122,10 @@ export class RecommendationsService {
       candidates = await this.tracks.findNearest(target, { limit: POOL_SIZE, excludeId });
     }
 
-    const picks = profile ? await this.pick(reference, profile, candidates) : null;
+    const picks = profile ? await this.pick(reference, profile, candidates, language) : null;
     const chosen = picks ?? candidates.slice(0, COUNT).map((track) => ({ track, reason: null }));
     if (profile && picks && isShareable(profile)) {
-      await this.share(profile, picks.map(({ track }) => track.trackId), referenceTrack?.trackId ?? null);
+      await this.share(profile, picks.map(({ track }) => track.trackId), referenceTrack?.trackId ?? null, language);
     }
 
     return {
@@ -158,9 +161,10 @@ export class RecommendationsService {
   }
 
   /** Adds a request to the public feed. Failing to record it never fails the request. */
-  private async share(profile: VibeProfile, trackIds: string[], referenceTrackId: string | null) {
+  private async share(profile: VibeProfile, trackIds: string[], referenceTrackId: string | null, language: Language) {
     try {
       await this.recentRepository.add({
+        language,
         referenceTrackId,
         description: profile.description,
         genres: profile.genres,
@@ -172,12 +176,12 @@ export class RecommendationsService {
   }
 
   /** Step 1: the model's reading of the reference. Null when the model fails. */
-  private async describe(reference: string): Promise<VibeProfile | null> {
+  private async describe(reference: string, language: Language): Promise<VibeProfile | null> {
     const { genres } = await this.loadCatalog();
     try {
       const { object } = await this.ai.generateObject({
         instructions: INSTRUCTIONS,
-        prompt: describePrompt(reference, genres),
+        prompt: describePrompt(reference, genres, language),
         schema: vibeProfileSchema,
         label: 'describe-vibe',
       });
@@ -192,11 +196,11 @@ export class RecommendationsService {
   }
 
   /** Step 2: the model chooses among real catalog tracks. Null when the model fails. */
-  private async pick(reference: string, profile: VibeProfile, candidates: Track[]) {
+  private async pick(reference: string, profile: VibeProfile, candidates: Track[], language: Language) {
     try {
       const { object } = await this.ai.generateObject({
         instructions: INSTRUCTIONS,
-        prompt: pickPrompt(reference, profile, candidates, COUNT),
+        prompt: pickPrompt(reference, profile, candidates, COUNT, language),
         schema: picksSchema,
         label: 'pick-tracks',
       });

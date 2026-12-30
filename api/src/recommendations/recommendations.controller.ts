@@ -2,7 +2,14 @@ import { Controller, Get, Param, Query } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { trackIdSchema } from '../tracks/tracks.schemas.js';
 import { RecommendationsService } from './recommendations.service.js';
-import { type RecentQuery, recentQuerySchema, type VibeQuery, vibeQuerySchema } from './recommendations.schemas.js';
+import {
+  type LanguageQuery,
+  languageQuerySchema,
+  type RecentQuery,
+  recentQuerySchema,
+  type VibeQuery,
+  vibeQuerySchema,
+} from './recommendations.schemas.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,18 +27,21 @@ export class RecommendationsController {
 
   @Get('recommendations')
   @ModelLimits()
-  forVibe(@Query({ schema: vibeQuerySchema }) { vibe }: VibeQuery) {
-    return this.recommendations.forVibe(vibe);
+  forVibe(@Query({ schema: vibeQuerySchema }) { vibe, lang }: VibeQuery) {
+    return this.recommendations.forVibe(vibe, lang);
   }
 
   @Get('recommendations/recent')
-  recent(@Query({ schema: recentQuerySchema }) { limit }: RecentQuery) {
-    return this.recommendations.recent(limit);
+  recent(@Query({ schema: recentQuerySchema }) { limit, lang }: RecentQuery) {
+    return this.recommendations.recent(limit, lang);
   }
 
   @Get('tracks/:id/recommendations')
   @ModelLimits()
-  forTrack(@Param('id', { schema: trackIdSchema }) id: string) {
-    return this.recommendations.forTrack(id);
+  forTrack(
+    @Param('id', { schema: trackIdSchema }) id: string,
+    @Query({ schema: languageQuerySchema }) { lang }: LanguageQuery,
+  ) {
+    return this.recommendations.forTrack(id, lang);
   }
 }

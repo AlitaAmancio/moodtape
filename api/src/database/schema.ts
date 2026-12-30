@@ -78,11 +78,12 @@ export const recentRecommendations = pgTable(
   {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    language: text().notNull().default('en'), // the site language the model wrote the description in
     referenceTrackId: text('reference_track_id'), // null for a free-text vibe
     description: text().notNull(), // the model's reading of the request
     genres: text().array().notNull(),
     trackIds: text('track_ids').array().notNull(), // the model's picks, best first
   },
-  (t) => [index('recent_recommendations_created_at_idx').on(t.createdAt.desc())],
+  (t) => [index('recent_recommendations_language_created_at_idx').on(t.language, t.createdAt.desc())],
 );
 export type RecentRecommendation = typeof recentRecommendations.$inferSelect;

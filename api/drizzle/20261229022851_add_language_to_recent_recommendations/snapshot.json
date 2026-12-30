@@ -1,0 +1,123 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "37d89fb8-dfb1-4d12-a002-9642c1811feb",
+  "prevIds": [
+    "6b4c225b-aa32-4f7d-bc96-6c7b14e10265"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "recent_recommendations",
+        "recent_recommendations_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.recent_recommendations_created_at_idx",
+        "n|idx|public.recent_recommendations_created_at_idx",
+        "e|idx|public.recent_recommendations_created_at_idx",
+        "n|rel|public.recent_recommendations_created_at_idx"
+      ],
+      "reads": [
+        "e|tbl|public.recent_recommendations",
+        "n|sch|public",
+        "e|col|public.recent_recommendations.created_at"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "recent_recommendations",
+        "language"
+      ],
+      "writes": [
+        "s|col|public.recent_recommendations.language",
+        "n|col|public.recent_recommendations.language",
+        "e|col|public.recent_recommendations.language"
+      ],
+      "reads": [
+        "n|tbl|public.recent_recommendations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "recent_recommendations",
+        "recent_recommendations_language_created_at_idx"
+      ],
+      "writes": [
+        "s|idx|public.recent_recommendations_language_created_at_idx",
+        "n|idx|public.recent_recommendations_language_created_at_idx",
+        "e|idx|public.recent_recommendations_language_created_at_idx",
+        "n|rel|public.recent_recommendations_language_created_at_idx"
+      ],
+      "reads": [
+        "n|tbl|public.recent_recommendations",
+        "n|sch|public",
+        "n|col|public.recent_recommendations.language",
+        "n|col|public.recent_recommendations.created_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recent_recommendations",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'en'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "recent_recommendations",
+        "name": "recent_recommendations_language_created_at_idx",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "language",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "created_at",
+            "isExpression": false,
+            "asc": false,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"recent_recommendations_created_at_idx\"]"
+    }
+  ]
+}

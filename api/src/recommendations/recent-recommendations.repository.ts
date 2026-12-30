@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { desc, lt } from 'drizzle-orm';
+import { desc, eq, lt } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
 import { type RecentRecommendation, recentRecommendations } from '../database/schema.js';
 
-/** Rows kept: the feed only ever shows the latest few. */
-const KEEP = 100;
+/** Rows kept, across languages: each language's feed only ever shows its latest few. */
+const KEEP = 300;
 
 export type NewRecentRecommendation = Omit<RecentRecommendation, 'id' | 'createdAt'>;
 
@@ -22,10 +22,12 @@ export class RecentRecommendationsRepository {
     await this.db.delete(recentRecommendations).where(lt(recentRecommendations.id, id - KEEP + 1));
   }
 
-  list(limit: number): Promise<RecentRecommendation[]> {
+  /** Only requests made in `language`: the model wrote their descriptions in it. */
+  list(limit: number, language: string): Promise<RecentRecommendation[]> {
     return this.db
       .select()
       .from(recentRecommendations)
+      .where(eq(recentRecommendations.language, language))
       .orderBy(desc(recentRecommendations.createdAt))
       .limit(limit);
   }
