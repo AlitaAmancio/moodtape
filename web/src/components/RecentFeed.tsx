@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { getDictionary } from '@/i18n/dictionary';
+import type { Dictionary } from '@/i18n/dictionaries/en';
 import { getRecentRecommendations } from '@/lib/api';
 import type { Track } from '@/lib/types';
 import { Genres } from './Genres';
@@ -17,24 +19,24 @@ function labelColor(genre: string): string {
   return LABEL_COLORS[Math.abs(hash) % LABEL_COLORS.length];
 }
 
-function TrackLink({ track }: { track: Track }) {
+function TrackLink({ track, locale }: { track: Track; locale: string }) {
   return (
-    <Link href={`/tracks/${track.id}`} className={styles.track}>
+    <Link href={`/${locale}/tracks/${track.id}`} className={styles.track}>
       {track.name} <span className={styles.artists}>· {track.artists.join(', ')}</span>
     </Link>
   );
 }
 
 export async function RecentFeed() {
-  const recent = await getRecentRecommendations();
+  const [recent, t] = await Promise.all([getRecentRecommendations(), getDictionary()]);
   if (recent.length === 0) {
     return null;
   }
 
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>What others are listening to</h2>
-      <p className={styles.note}>Recent requests as the AI described them, never in the listener’s own words.</p>
+      <h2 className={styles.heading}>{t.feed.heading}</h2>
+      <p className={styles.note}>{t.feed.note}</p>
       <ul className={styles.list}>
         {recent.map((item) => (
           <li
@@ -44,7 +46,7 @@ export async function RecentFeed() {
           >
             {item.reference && (
               <p className={styles.reference}>
-                From <TrackLink track={item.reference} />
+                {t.feed.from} <TrackLink track={item.reference} locale={t.locale} />
               </p>
             )}
             <p className={styles.description}>{item.vibe.description}</p>
@@ -52,7 +54,7 @@ export async function RecentFeed() {
             <ul className={styles.picks}>
               {item.tracks.map((track) => (
                 <li key={track.id}>
-                  <TrackLink track={track} />
+                  <TrackLink track={track} locale={t.locale} />
                 </li>
               ))}
             </ul>
@@ -64,12 +66,12 @@ export async function RecentFeed() {
 }
 
 /** Three blank tapes in the shape of the feed, so the page does not jump when it arrives. */
-export function RecentFeedSkeleton() {
+export function RecentFeedSkeleton({ t }: { t: Dictionary }) {
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>What others are listening to</h2>
-      <p className={styles.note}>Recent requests as the AI described them, never in the listener’s own words.</p>
-      <LoadingStatus>Loading recent requests…</LoadingStatus>
+      <h2 className={styles.heading}>{t.feed.heading}</h2>
+      <p className={styles.note}>{t.feed.note}</p>
+      <LoadingStatus>{t.feed.loading}</LoadingStatus>
       <ul className={styles.list}>
         {[0, 1, 2].map((index) => (
           <li key={index} className={styles.item} style={{ '--label': 'var(--border)' } as React.CSSProperties}>

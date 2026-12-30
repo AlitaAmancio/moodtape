@@ -1,4 +1,5 @@
 import Form from 'next/form';
+import type { Dictionary } from '@/i18n/dictionaries/en';
 import styles from './SearchForm.module.css';
 
 interface SearchFormProps {
@@ -38,14 +39,19 @@ export function SearchForm({ action, name, label, placeholder, button, minLength
   );
 }
 
-export function SongForm({ defaultValue }: { defaultValue?: string }) {
+interface FormProps {
+  t: Dictionary;
+  defaultValue?: string;
+}
+
+export function SongForm({ t, defaultValue }: FormProps) {
   return (
     <SearchForm
-      action="/"
+      action={`/${t.locale}`}
       name="q"
-      label="Or start from a song you love"
-      placeholder="brooklyn baby, poltergeist banks…"
-      button="Search"
+      label={t.forms.songLabel}
+      placeholder={t.forms.songPlaceholder}
+      button={t.forms.search}
       minLength={2}
       maxLength={100}
       defaultValue={defaultValue}
@@ -53,14 +59,14 @@ export function SongForm({ defaultValue }: { defaultValue?: string }) {
   );
 }
 
-export function VibeForm({ defaultValue }: { defaultValue?: string }) {
+export function VibeForm({ t, defaultValue }: FormProps) {
   return (
     <SearchForm
-      action="/vibe"
+      action={`/${t.locale}/vibe`}
       name="vibe"
-      label="Describe a vibe"
-      placeholder="melancholic but danceable, for a late-night drive"
-      button="▶ Play"
+      label={t.forms.vibeLabel}
+      placeholder={t.forms.vibePlaceholder}
+      button={t.forms.play}
       minLength={3}
       maxLength={200}
       defaultValue={defaultValue}

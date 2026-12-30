@@ -1,11 +1,10 @@
+import type { Dictionary } from '@/i18n/dictionaries/en';
 import type { Histogram } from '@/lib/types';
 import styles from './HistogramChart.module.css';
 import { Bone } from './Skeleton';
 
-const full = new Intl.NumberFormat('en');
-const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
-
 interface HistogramChartProps {
+  t: Dictionary;
   title: string;
   /** What the low and high ends of the axis mean, in words. */
   axis: [string, string];
@@ -15,7 +14,9 @@ interface HistogramChartProps {
 }
 
 /** Columns in plain HTML and CSS: a hover or focus tooltip per bin, and the same numbers as a table. */
-export function HistogramChart({ title, axis, histogram, binLabel }: HistogramChartProps) {
+export function HistogramChart({ t, title, axis, histogram, binLabel }: HistogramChartProps) {
+  const full = new Intl.NumberFormat(t.intl);
+  const compact = new Intl.NumberFormat(t.intl, { notation: 'compact', maximumFractionDigits: 1 });
   const { counts } = histogram;
   const peak = Math.max(...counts);
   const peakIndex = counts.indexOf(peak);
@@ -25,7 +26,7 @@ export function HistogramChart({ title, axis, histogram, binLabel }: HistogramCh
       <figcaption className={styles.title}>{title}</figcaption>
       <div className={styles.plot}>
         {counts.map((count, index) => {
-          const tip = `${binLabel(index)}: ${full.format(count)} tracks`;
+          const tip = t.chart.tip(binLabel(index), full.format(count));
           return (
             <div key={index} className={styles.slot} tabIndex={0} aria-label={tip} data-tip={tip}>
               {index === peakIndex && <span className={styles.peak}>{compact.format(count)}</span>}
@@ -39,12 +40,12 @@ export function HistogramChart({ title, axis, histogram, binLabel }: HistogramCh
         <span>{axis[1]}</span>
       </div>
       <details className={styles.details}>
-        <summary>Show as table</summary>
+        <summary>{t.chart.showTable}</summary>
         <table className={styles.table}>
           <thead>
             <tr>
-              <th scope="col">Range</th>
-              <th scope="col">Tracks</th>
+              <th scope="col">{t.chart.range}</th>
+              <th scope="col">{t.chart.tracks}</th>
             </tr>
           </thead>
           <tbody>

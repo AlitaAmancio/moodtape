@@ -2,6 +2,7 @@ import 'server-only';
 import { cacheLife } from 'next/cache';
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
+import { getLocale } from '@/i18n/dictionary';
 import type {
   Catalog,
   RecentRecommendation,
@@ -64,6 +65,8 @@ export type RecommendationsResult =
   | { status: 'unavailable' };
 
 async function getRecommendations(url: URL): Promise<RecommendationsResult> {
+  // The model writes its descriptions and reasons in the visitor's language.
+  url.searchParams.set('lang', await getLocale());
   // The API limits requests per client address. It sees this server's address, so the
   // visitor's is passed on, as a proxy would.
   const visitor = (await headers()).get('x-forwarded-for');
@@ -97,6 +100,8 @@ export async function getRecentRecommendations(): Promise<RecentRecommendation[]
   await connection();
   const url = apiUrl('/recommendations/recent');
   url.searchParams.set('limit', '6');
+  // Only requests made in this language: the model wrote their descriptions in it.
+  url.searchParams.set('lang', await getLocale());
   try {
     const data = await getJson<RecentRecommendationsResponse>(url);
     return data?.recent ?? [];

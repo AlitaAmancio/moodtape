@@ -27,6 +27,8 @@
 
 body {
   margin: 0;
+  /* Pixelify Sans draws "fi" as one glyph that reads like an "A" ("Sua fita" became "Sua Ata"). */
+  font-variant-ligatures: none;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   line-height: 1.5;
   color: var(--text);

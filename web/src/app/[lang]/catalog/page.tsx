@@ -4,76 +4,89 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { HistogramChart, HistogramSkeleton } from '@/components/HistogramChart';
 import { Bone, LoadingStatus } from '@/components/Skeleton';
+import { getDictionary } from '@/i18n/dictionary';
+import type { Dictionary } from '@/i18n/dictionaries/en';
 import { getCatalog } from '@/lib/api';
 import type { Histogram } from '@/lib/types';
 import styles from './page.module.css';
 
-export const metadata: Metadata = {
-  title: 'What’s in the catalog · moodtape',
-};
+const UNIT_FEATURES = ['valence', 'energy', 'danceability', 'acousticness'] as const;
 
-const full = new Intl.NumberFormat('en');
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getDictionary();
+  return { title: t.meta.catalogTitle };
+}
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  const t = await getDictionary();
   return (
     <div className={styles.page}>
-      <Link href="/" className={styles.back}>
-        ← New search
+      <Link href={`/${t.locale}`} className={styles.back}>
+        {t.mixtape.newSearch}
       </Link>
       <section>
-        <h1 className={styles.title}>What’s in the catalog</h1>
-        <p className={styles.lead}>
-          Every recommendation comes from this catalog: a public dataset of Spotify tracks. Here is what it holds, and what
-          it doesn’t.
-        </p>
+        <h1 className={styles.title}>{t.catalog.title}</h1>
+        <p className={styles.lead}>{t.catalog.lead}</p>
       </section>
-      <Suspense fallback={<CatalogSkeleton />}>
-        <CatalogOverview />
+      <Suspense fallback={<CatalogSkeleton t={t} />}>
+        <CatalogOverview t={t} />
       </Suspense>
     </div>
   );
 }
 
-async function CatalogOverview() {
+async function CatalogOverview({ t }: { t: Dictionary }) {
   // Rendered per request rather than at build time, so building the site does not need the API running.
   await connection();
   const catalog = await getCatalog();
   if (!catalog) {
-    return <p className={styles.lead}>The catalog is unavailable right now. Try again later.</p>;
+    return <p className={styles.lead}>{t.catalog.unavailable}</p>;
   }
 
+  const full = new Intl.NumberFormat(t.intl);
   const { distributions } = catalog;
   const genreCounts = catalog.genres.map((genre) => genre.tracks);
   const topCount = catalog.topArtists[0]?.tracks ?? 1;
+  const { missing } = t.catalog;
 
   return (
     <>
       <dl className={styles.tiles}>
-        <Tile label="Tracks" value={catalog.tracks} />
-        <Tile label="Artists" value={catalog.artists} />
-        <Tile label="Genres" value={catalog.genres.length} />
+        <Tile label={t.catalog.tracks} value={full.format(catalog.tracks)} />
+        <Tile label={t.catalog.artists} value={full.format(catalog.artists)} />
+        <Tile label={t.catalog.genres} value={full.format(catalog.genres.length)} />
       </dl>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>How it sounds</h2>
-        <p className={styles.note}>How many tracks sit at each point of the audio features the recommendations compare.</p>
+        <h2 className={styles.heading}>{t.catalog.soundHeading}</h2>
+        <p className={styles.note}>{t.catalog.soundNote}</p>
         <div className={styles.charts}>
-          <HistogramChart title="Mood (valence)" axis={['sad', 'happy']} histogram={distributions.valence} binLabel={unitBin(distributions.valence)} />
-          <HistogramChart title="Energy" axis={['calm', 'intense']} histogram={distributions.energy} binLabel={unitBin(distributions.energy)} />
-          <HistogramChart title="Danceability" axis={['hard to dance to', 'danceable']} histogram={distributions.danceability} binLabel={unitBin(distributions.danceability)} />
-          <HistogramChart title="Acousticness" axis={['electronic', 'acoustic']} histogram={distributions.acousticness} binLabel={unitBin(distributions.acousticness)} />
+          {UNIT_FEATURES.map((feature) => {
+            const chart = t.catalog.charts[feature];
+            return (
+              <HistogramChart
+                key={feature}
+                t={t}
+                title={chart.title}
+                axis={[chart.low, chart.high]}
+                histogram={distributions[feature]}
+                binLabel={unitBin(distributions[feature], t.intl)}
+              />
+            );
+          })}
           <HistogramChart
-            title="Tempo"
-            axis={[`under ${distributions.tempo.min + 20} bpm`, `${distributions.tempo.max - 20}+ bpm`]}
+            t={t}
+            title={t.catalog.charts.tempo.title}
+            axis={[t.chart.under(distributions.tempo.min + 20), t.chart.over(distributions.tempo.max - 20)]}
             histogram={distributions.tempo}
-            binLabel={tempoBin(distributions.tempo)}
+            binLabel={tempoBin(distributions.tempo, t)}
           />
         </div>
       </section>
 
       <div className={styles.columns}>
         <section className={styles.section}>
-          <h2 className={styles.heading}>Artists with the most tracks</h2>
+          <h2 className={styles.heading}>{t.catalog.topArtists}</h2>
           <ol className={styles.bars}>
             {catalog.topArtists.map((artist) => (
               <li key={artist.name} className={styles.barRow}>
@@ -88,38 +101,37 @@ async function CatalogOverview() {
         </section>
 
         <section className={styles.section}>
-          <h2 className={styles.heading}>What’s not here</h2>
+          <h2 className={styles.heading}>{t.catalog.missingHeading}</h2>
           <ul className={styles.missing}>
             <li>
-              <strong>Not all of Spotify.</strong> The dataset took 1,000 tracks from each of {catalog.genres.length}{' '}
-              genres; after removing duplicates, each genre keeps {full.format(Math.min(...genreCounts))} to{' '}
-              {full.format(Math.max(...genreCounts))}. So a niche genre has about as many tracks as pop.
+              <strong>{missing.notAll.title}</strong>{' '}
+              {missing.notAll.text(
+                catalog.genres.length,
+                full.format(Math.min(...genreCounts)),
+                full.format(Math.max(...genreCounts)),
+              )}
             </li>
             <li>
-              <strong>No recent releases.</strong> The dataset is a fixed snapshot with no release dates, and new tracks
-              can’t be added: Spotify no longer gives new apps the audio features the recommendations compare.
+              <strong>{missing.notRecent.title}</strong> {missing.notRecent.text}
             </li>
             <li>
-              <strong>Loose genre labels.</strong> Genres come from how the dataset was collected, so a few tracks sit
-              in a surprising one.
+              <strong>{missing.looseGenres.title}</strong> {missing.looseGenres.text}
             </li>
             <li>
-              <strong>{full.format(catalog.tracksWithoutTempo)} tracks without a beat</strong> (tempo 0) are left out
-              of the tempo chart.
+              <strong>{missing.noBeat.title(full.format(catalog.tracksWithoutTempo))}</strong> {missing.noBeat.text}
             </li>
             <li>
-              <strong>No lyrics</strong>, by design.
+              <strong>{missing.noLyrics.title}</strong> {missing.noLyrics.text}
             </li>
           </ul>
           <p className={styles.note}>
-            Looking for a song that isn’t here? <Link href="/">Search for it</Link> and the AI can still find catalog
-            songs that sound like it.
+            {t.catalog.lookingFor} <Link href={`/${t.locale}`}>{t.catalog.searchForIt}</Link> {t.catalog.lookingForEnd}
           </p>
         </section>
       </div>
 
       <section className={styles.section}>
-        <h2 className={styles.heading}>All {catalog.genres.length} genres</h2>
+        <h2 className={styles.heading}>{t.catalog.allGenres(catalog.genres.length)}</h2>
         <ul className={styles.genres}>
           {catalog.genres.map((genre) => (
             <li key={genre.name} className={styles.genre}>
@@ -133,14 +145,13 @@ async function CatalogOverview() {
   );
 }
 
-const CHART_TITLES = ['Mood (valence)', 'Energy', 'Danceability', 'Acousticness', 'Tempo'];
-
-function CatalogSkeleton() {
+function CatalogSkeleton({ t }: { t: Dictionary }) {
+  const titles = [...UNIT_FEATURES.map((feature) => t.catalog.charts[feature].title), t.catalog.charts.tempo.title];
   return (
     <>
-      <LoadingStatus>Reading the shelves…</LoadingStatus>
+      <LoadingStatus>{t.catalog.loading}</LoadingStatus>
       <div className={styles.tiles} aria-hidden="true">
-        {['Tracks', 'Artists', 'Genres'].map((label) => (
+        {[t.catalog.tracks, t.catalog.artists, t.catalog.genres].map((label) => (
           <div key={label} className={styles.tile}>
             <span className={styles.tileLabel}>{label}</span>
             <Bone width="60%" height="1.8rem" />
@@ -148,10 +159,10 @@ function CatalogSkeleton() {
         ))}
       </div>
       <section className={styles.section} aria-hidden="true">
-        <h2 className={styles.heading}>How it sounds</h2>
-        <p className={styles.note}>How many tracks sit at each point of the audio features the recommendations compare.</p>
+        <h2 className={styles.heading}>{t.catalog.soundHeading}</h2>
+        <p className={styles.note}>{t.catalog.soundNote}</p>
         <div className={styles.charts}>
-          {CHART_TITLES.map((title) => (
+          {titles.map((title) => (
             <HistogramSkeleton key={title} title={title} />
           ))}
         </div>
@@ -160,11 +171,11 @@ function CatalogSkeleton() {
   );
 }
 
-function Tile({ label, value }: { label: string; value: number }) {
+function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className={styles.tile}>
       <dt className={styles.tileLabel}>{label}</dt>
-      <dd className={styles.tileValue}>{full.format(value)}</dd>
+      <dd className={styles.tileValue}>{value}</dd>
     </div>
   );
 }
@@ -173,18 +184,21 @@ function binWidth({ min, max, counts }: Histogram): number {
   return (max - min) / counts.length;
 }
 
-function unitBin(histogram: Histogram) {
+/** "0.3–0.4" in English, "0,3–0,4" in Portuguese and Spanish. */
+function unitBin(histogram: Histogram, intl: string) {
   const width = binWidth(histogram);
-  return (index: number) => `${(histogram.min + index * width).toFixed(1)}–${(histogram.min + (index + 1) * width).toFixed(1)}`;
+  const decimal = new Intl.NumberFormat(intl, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (index: number) =>
+    `${decimal.format(histogram.min + index * width)}–${decimal.format(histogram.min + (index + 1) * width)}`;
 }
 
-function tempoBin(histogram: Histogram) {
+function tempoBin(histogram: Histogram, t: Dictionary) {
   const width = binWidth(histogram);
   const last = histogram.counts.length - 1;
   return (index: number) => {
     const from = histogram.min + index * width;
-    if (index === 0) return `under ${from + width} bpm`;
-    if (index === last) return `${from}+ bpm`;
-    return `${from}–${from + width} bpm`;
+    if (index === 0) return t.chart.under(from + width);
+    if (index === last) return t.chart.over(from);
+    return t.chart.between(from, from + width);
   };
 }

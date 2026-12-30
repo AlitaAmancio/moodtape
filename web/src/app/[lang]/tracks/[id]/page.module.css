@@ -1,0 +1,34 @@
+.page {
+  display: grid;
+  gap: 24px;
+}
+
+.back {
+  font-size: 0.9rem;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--text);
+}
+
+.status {
+  color: var(--muted);
+}
+
+.reference {
+  display: grid;
+  gap: 8px;
+}
+
+.title {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  color: var(--accent);
+}
+
+.artists {
+  margin: 0 0 8px;
+  color: var(--muted);
+}

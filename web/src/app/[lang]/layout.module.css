@@ -17,12 +17,20 @@
 }
 
 .nav {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  /* On a phone the nav wraps below the logo: keep it on the right. */
+  margin-left: auto;
+}
+
+.navLink {
   font-family: var(--font-display);
   color: var(--accent-2);
   text-decoration: none;
 }
 
-.nav:hover {
+.navLink:hover {
   color: var(--accent);
 }
 

@@ -2,6 +2,7 @@ import styles from './SpotifyEmbed.module.css';
 
 interface Props {
   trackId: string;
+  /** Accessible name of the player, e.g. "Spotify player: Poltergeist". */
   title: string;
   size?: 'compact' | 'large';
 }
@@ -12,7 +13,7 @@ export function SpotifyEmbed({ trackId, title, size = 'compact' }: Props) {
     <iframe
       className={styles.embed}
       src={`https://open.spotify.com/embed/track/${trackId}?theme=0`}
-      title={`Spotify player: ${title}`}
+      title={title}
       height={size === 'large' ? 152 : 80}
       loading="lazy"
       allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
