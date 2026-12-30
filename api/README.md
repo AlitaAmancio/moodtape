@@ -73,6 +73,7 @@ Ten tracks for a vibe described in free text, or for a catalog track, each with 
 |---|---|---|
 | `vibe` | query | `/recommendations` only: the vibe, 3–200 characters |
 | `id` | path | `/tracks/:id/recommendations` only: Spotify track ID of the reference track |
+| `lang` | query | Language the model writes the description and reasons in: `en` (default), `pt` or `es`. Genre names stay as the catalog spells them |
 
 ```bash
 curl -G localhost:3000/recommendations --data-urlencode "vibe=melancholic but danceable, for a late-night drive"
@@ -104,6 +105,7 @@ What other listeners asked for lately, newest first: for each request, the model
 | Parameter | In | Description |
 |---|---|---|
 | `limit` | query | Number of entries, 1–20 (default 8) |
+| `lang` | query | Only requests made in this language (`en` by default, `pt`, `es`): the model wrote their descriptions in it |
 
 Free text typed by a visitor is never stored or shown: the feed shows the model's description, which the prompt keeps free of names and personal details ("music to forget Anna from work" becomes "music for moving on"). A request enters the feed only when the model answered both steps and:
 

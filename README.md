@@ -4,7 +4,7 @@
 
 Describe the vibe you're in the mood for, such as *"melancholic but danceable, for a late-night drive"*, and get songs that match.
 
-So far the project covers data preparation (cleaning a public dataset of Spotify tracks and choosing the audio features that describe how a track sounds), an experiment showing that audio similarity alone is not enough while combining it with a language model's knowledge of music is, and an API and web app that run that combination: describe a vibe or pick a song, and get ten tracks from the catalog, each with the reason it was picked.
+So far the project covers data preparation (cleaning a public dataset of Spotify tracks and choosing the audio features that describe how a track sounds), an experiment showing that audio similarity alone is not enough while combining it with a language model's knowledge of music is, and an API and web app that run that combination: describe a vibe or pick a song, and get ten tracks from the catalog, each with the reason it was picked. The site and the AI's answers are in English, Portuguese and Spanish.
 
 ## How it works so far
 

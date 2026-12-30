@@ -14,14 +14,22 @@ npm run lint
 
 | Route | What it shows |
 |---|---|
-| `/` | A vibe form, search by song or artist, and what other visitors asked for lately (as the AI described it); the query lives in the URL (`/?q=brooklyn+baby`), so searches can be shared |
-| `/vibe` | Ten tracks the AI picked for a vibe described in free text (`/vibe?vibe=rainy+sunday+morning`), with how it read the vibe and why it picked each track |
-| `/tracks/[id]` | The chosen track and ten tracks the AI picked for it, each with its reason |
-| `/catalog` | What the catalog holds and what it doesn't: totals, how its tracks spread over five audio features, the artists with the most tracks, all 114 genres, and its known gaps |
+| `/[lang]` | A vibe form, search by song or artist, and what other visitors asked for lately (as the AI described it); the query lives in the URL (`/en?q=brooklyn+baby`), so searches can be shared |
+| `/[lang]/vibe` | Ten tracks the AI picked for a vibe described in free text (`/en/vibe?vibe=rainy+sunday+morning`), with how it read the vibe and why it picked each track |
+| `/[lang]/tracks/[id]` | The chosen track and ten tracks the AI picked for it, each with its reason |
+| `/[lang]/catalog` | What the catalog holds and what it doesn't: totals, how its tracks spread over five audio features, the artists with the most tracks, all 114 genres, and its known gaps |
 
 When a song is not in the catalog, or the results may not be the one the visitor meant, the search offers to find songs that sound like it: the AI reads the song it knows and picks from the catalog, through the vibe page (`songs that sound like "espresso sabrina"`). It is a button, not a link, so it is never prefetched and the AI is only called when the visitor asks.
 
 Every track is shown with Spotify's embed player. When the AI is unavailable, a track page shows the 10 closest in sound instead and says so; a vibe page asks to try again.
+
+## Languages
+
+The site is in English, Portuguese and Spanish, with the language as the first part of every address (`/en`, `/pt`, `/es`), so each page has a link of its own in each language that can be shared and indexed. `src/proxy.ts` sends an address without a language (`/`, or a link from before the site had languages) to the visitor's, read from the browser's `Accept-Language` header, English when none of the three is listed. The header has a switcher that keeps the page and its query.
+
+Texts live in one dictionary per language (`src/i18n/dictionaries/`): English is the reference, and the other two are typed after it, so a missing or extra key fails the type check. Pages read the language with `next/root-params` and pass the dictionary to their components; since they are Server Components, the dictionaries never reach the browser. The only Client Components with text, the error page and the language switcher, get their few words separately. Numbers follow the language (81,343 in English, 81.343 in Portuguese and Spanish).
+
+The AI writes its descriptions and reasons in the visitor's language (the API caches each language apart), and the recent feed shows only requests made in the same language. Genre names stay in English, as the dataset spells them.
 
 ## How it talks to the API
 
@@ -33,8 +41,10 @@ Cache Components is enabled: each page is prerendered as a static shell (title, 
 
 ```
 src/
-  app/          routes (page.tsx), layout, not-found and error pages
-  components/   SearchForm (song and vibe forms), FindSimilar, HistogramChart, Recommendations, Skeleton, MoodBackground, RecentFeed, Loading, CassetteIcon, SpotifyEmbed, Genres
+  app/[lang]/   routes (page.tsx), layout, not-found and error pages, one set for every language
+  components/   SearchForm (song and vibe forms), FindSimilar, HistogramChart, Recommendations, Skeleton, MoodBackground, RecentFeed, LanguageSwitcher, Loading, CassetteIcon, SpotifyEmbed, Genres
+  i18n/         languages, dictionaries and the error page's messages
+  proxy.ts      sends addresses without a language to the visitor's
   lib/          API client (server-only) and response types
 ```
 
